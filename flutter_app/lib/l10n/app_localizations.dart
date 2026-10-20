@@ -254,6 +254,36 @@ abstract class AppLocalizations {
   /// **'Bring your workout\nroutine into Gimy'**
   String get bringRoutine;
 
+  /// No description provided for @onboardingIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your own program'**
+  String get onboardingIntroTitle;
+
+  /// No description provided for @onboardingIntroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Gimy doesn\'t create a plan for you. Add the workout program you already follow, and Gimy will guide you through it in order and log every set.'**
+  String get onboardingIntroBody;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get getStarted;
+
+  /// No description provided for @workoutCountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How many different workouts are in your program?'**
+  String get workoutCountTitle;
+
+  /// No description provided for @workoutCountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: 4 → Leg, Chest, Back, Shoulder. They repeat in this order.'**
+  String get workoutCountHelper;
+
   /// No description provided for @workoutsInRoutine.
   ///
   /// In en, this message translates to:

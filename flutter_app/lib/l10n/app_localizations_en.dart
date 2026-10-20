@@ -97,6 +97,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bringRoutine => 'Bring your workout\nroutine into Gimy';
 
   @override
+  String get onboardingIntroTitle => 'Enter your own program';
+
+  @override
+  String get onboardingIntroBody =>
+      'Gimy doesn\'t create a plan for you. Add the workout program you already follow, and Gimy will guide you through it in order and log every set.';
+
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get workoutCountTitle =>
+      'How many different workouts are in your program?';
+
+  @override
+  String get workoutCountHelper =>
+      'Example: 4 → Leg, Chest, Back, Shoulder. They repeat in this order.';
+
+  @override
   String get workoutsInRoutine => 'WORKOUTS IN YOUR ROUTINE';
 
   @override

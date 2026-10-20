@@ -23,6 +23,8 @@ void main() {
     await tester.pumpWidget(GimyApp(controller: controller));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
     final countPicker = tester.widget<CupertinoPicker>(
       find.byType(CupertinoPicker),
     );
@@ -57,7 +59,10 @@ void main() {
     await tester.tap(find.text('فارسی').last);
     await tester.pumpAndSettle();
     expect(controller.state.settings.languageCode, 'fa');
-    expect(Directionality.of(tester.element(find.text('خانه'))), TextDirection.rtl);
+    expect(
+      Directionality.of(tester.element(find.text('خانه'))),
+      TextDirection.rtl,
+    );
     expect(
       tester.getCenter(find.text('خانه')).dx,
       greaterThan(tester.getCenter(find.text('تنظیمات').last).dx),
@@ -112,7 +117,10 @@ void main() {
     expect(controller.state.settings.languageCode, 'fa');
     expect(controller.state.workouts.single.name, 'تمرین ترکیبی');
     expect(controller.state.history.single.workoutName, 'تمرین ترکیبی');
-    expect(controller.state.history.single.exercises.first.sets.first.weight, 60.5);
+    expect(
+      controller.state.history.single.exercises.first.sets.first.weight,
+      60.5,
+    );
     await repository.close();
     controller.dispose();
   });

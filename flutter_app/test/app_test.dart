@@ -11,7 +11,7 @@ Finder input(String label) => find.widgetWithText(TextField, label);
 
 void main() {
   testWidgets(
-    'fresh install starts with count only; user builds program and logs with wheels',
+    'fresh install explains setup; user builds program and logs with wheels',
     (tester) async {
       tester.view.physicalSize = const Size(420, 900);
       tester.view.devicePixelRatio = 1;
@@ -21,10 +21,19 @@ void main() {
       await c.load();
       await tester.pumpWidget(GimyApp(controller: c));
       await tester.pumpAndSettle();
+      expect(find.text('Enter your own program'), findsOneWidget);
       expect(
-        find.text('Bring your workout\nroutine into Gimy'),
+        find.textContaining("Gimy doesn't create a plan for you."),
         findsOneWidget,
       );
+      expect(find.byType(CupertinoPicker), findsNothing);
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('How many different workouts are in your program?'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Leg, Chest, Back, Shoulder'), findsOneWidget);
       // Count defaults to 4; select two ordered workouts.
       final picker = tester.widget<CupertinoPicker>(
         find.byType(CupertinoPicker),

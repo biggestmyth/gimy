@@ -97,6 +97,23 @@ class AppLocalizationsFa extends AppLocalizations {
   String get bringRoutine => 'برنامه تمرینی‌ات را\nوارد Gimy کن';
 
   @override
+  String get onboardingIntroTitle => 'برنامه تمرینی خودت را وارد کن';
+
+  @override
+  String get onboardingIntroBody =>
+      'Gimy برایت برنامه نمی‌سازد. برنامه‌ای که الان با آن تمرین می‌کنی را وارد کن تا Gimy به‌ترتیب همراهی‌ات کند و همه ست‌ها را ثبت کند.';
+
+  @override
+  String get getStarted => 'شروع';
+
+  @override
+  String get workoutCountTitle => 'برنامه‌ات چند تمرین مختلف دارد؟';
+
+  @override
+  String get workoutCountHelper =>
+      'مثلاً ۴ ← پا، سینه، پشت، سرشانه. به همین ترتیب تکرار می‌شوند.';
+
+  @override
   String get workoutsInRoutine => 'تعداد تمرین‌های برنامه';
 
   @override

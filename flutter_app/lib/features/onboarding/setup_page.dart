@@ -15,6 +15,7 @@ class SetupPage extends StatefulWidget {
 }
 
 class _SetupPageState extends State<SetupPage> {
+  bool introComplete = false;
   int count = 4;
   int? index;
   final workouts = <Workout>[];
@@ -22,6 +23,65 @@ class _SetupPageState extends State<SetupPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final numbers = context.numbers;
+    if (!introComplete) {
+      return Scaffold(
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 24),
+                        Text(
+                          l10n.brandName,
+                          style: const TextStyle(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -2,
+                            color: accent,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          l10n.onboardingIntroTitle,
+                          style: const TextStyle(
+                            fontSize: 36,
+                            height: 1.12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          l10n.onboardingIntroBody,
+                          style: const TextStyle(
+                            color: subdued,
+                            fontSize: 17,
+                            height: 1.6,
+                          ),
+                        ),
+                        const Spacer(),
+                        FilledButton(
+                          key: const Key('onboarding-get-started'),
+                          onPressed: () => setState(() => introComplete = true),
+                          child: Text(l10n.getStarted),
+                        ),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     if (index != null) {
       return WorkoutEditor(
         key: ValueKey(index),
@@ -80,10 +140,8 @@ class _SetupPageState extends State<SetupPage> {
                       ),
                     ),
                     const SizedBox(height: 36),
-                    Eyebrow(l10n.yourRoutineYourPace),
-                    const SizedBox(height: 16),
                     Text(
-                      l10n.bringRoutine,
+                      l10n.workoutCountTitle,
                       style: const TextStyle(
                         fontSize: 32,
                         height: 1.15,
@@ -91,7 +149,16 @@ class _SetupPageState extends State<SetupPage> {
                         letterSpacing: -1,
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.workoutCountHelper,
+                      style: const TextStyle(
+                        color: subdued,
+                        fontSize: 15,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                     SizedBox(
                       height: 210,
                       child: NumericWheel(
