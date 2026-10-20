@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_controller.dart';
+import '../../core/localization.dart';
 import '../../core/widgets.dart';
+import '../../l10n/l10n.dart';
 import '../program/program_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -26,26 +28,28 @@ class SettingsPage extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       children: [
         const SizedBox(height: 8),
-        const Eyebrow('MAKE IT YOURS'),
+        Eyebrow(context.l10n.makeItYours),
         const SizedBox(height: 12),
-        const Text(
-          'Settings',
-          style: TextStyle(
+        Text(
+          context.l10n.settings,
+          style: const TextStyle(
             fontSize: 40,
             fontWeight: FontWeight.w700,
             letterSpacing: -1.5,
           ),
         ),
         const SizedBox(height: 36),
-        const Eyebrow('TRAINING'),
+        Eyebrow(context.l10n.training),
         const SizedBox(height: 12),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Training program'),
+          title: Text(context.l10n.trainingProgram),
           subtitle: Text(
             active
-                ? 'Finish your active workout to edit.'
-                : '${controller.state.workouts.length} workouts · edit names, order & sets',
+                ? context.l10n.finishActiveToEdit
+                : context.l10n.programSummary(
+                    context.numbers.integer(controller.state.workouts.length),
+                  ),
           ),
           trailing: const Icon(Icons.arrow_forward_ios, size: 16),
           enabled: !active && !controller.busy,
@@ -58,8 +62,12 @@ class SettingsPage extends StatelessWidget {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Language'),
-          subtitle: Text(settings.languageCode == 'fa' ? 'فارسی' : 'English'),
+          title: Text(context.l10n.language),
+          subtitle: Text(
+            settings.languageCode == 'fa'
+                ? context.l10n.persian
+                : context.l10n.english,
+          ),
           trailing: const Icon(Icons.language),
           onTap: controller.busy
               ? null
@@ -67,15 +75,15 @@ class SettingsPage extends StatelessWidget {
                   final code = await showDialog<String>(
                     context: context,
                     builder: (_) => SimpleDialog(
-                      title: const Text('Language'),
+                      title: Text(context.l10n.language),
                       children: [
                         SimpleDialogOption(
                           onPressed: () => Navigator.pop(context, 'en'),
-                          child: const Text('English'),
+                          child: Text(context.l10n.english),
                         ),
                         SimpleDialogOption(
                           onPressed: () => Navigator.pop(context, 'fa'),
-                          child: const Text('فارسی'),
+                          child: Text(context.l10n.persian),
                         ),
                       ],
                     ),
@@ -86,12 +94,12 @@ class SettingsPage extends StatelessWidget {
                 },
         ),
         const Divider(height: 40),
-        const Eyebrow('RECOVERY'),
+        Eyebrow(context.l10n.recovery),
         const SizedBox(height: 12),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Rest between sets'),
-          subtitle: const Text('A moment to reset after each set.'),
+          title: Text(context.l10n.restBetweenSets),
+          subtitle: Text(context.l10n.restHint),
           value: settings.restEnabled,
           onChanged: controller.busy
               ? null
@@ -99,17 +107,17 @@ class SettingsPage extends StatelessWidget {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Default rest duration'),
-          subtitle: Text(clockText(settings.restSeconds)),
+          title: Text(context.l10n.defaultRestDuration),
+          subtitle: Text(context.numbers.clock(settings.restSeconds)),
           trailing: const Icon(Icons.tune),
           enabled: settings.restEnabled && !controller.busy,
           onTap: () => duration(context),
         ),
         ErrorBanner(controller.error),
         const SizedBox(height: 60),
-        const Text(
-          'gimy',
-          style: TextStyle(
+        Text(
+          context.l10n.brandName,
+          style: const TextStyle(
             fontSize: 24,
             color: subdued,
             letterSpacing: -1.5,
@@ -117,9 +125,9 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Your program and sessions stay on this device.\nVersion 2.1.0 · Offline demo',
-          style: TextStyle(color: subdued, height: 1.6, fontSize: 12),
+        Text(
+          context.l10n.offlineDescription,
+          style: const TextStyle(color: subdued, height: 1.6, fontSize: 12),
         ),
       ],
     );
@@ -136,6 +144,16 @@ class _RestDurationDialog extends StatefulWidget {
 class _RestDurationDialogState extends State<_RestDurationDialog> {
   late final text = TextEditingController(text: '${widget.seconds}');
   final formKey = GlobalKey<FormState>();
+  bool localizedInitialValue = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (localizedInitialValue) return;
+    text.text = context.numbers.integer(widget.seconds);
+    localizedInitialValue = true;
+  }
+
   @override
   void dispose() {
     text.dispose();
@@ -145,7 +163,7 @@ class _RestDurationDialogState extends State<_RestDurationDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: const Text('Rest duration'),
+    title: Text(context.l10n.restDuration),
     content: Form(
       key: formKey,
       child: Column(
@@ -156,7 +174,7 @@ class _RestDurationDialogState extends State<_RestDurationDialog> {
             children: [30, 60, 90, 120, 180]
                 .map(
                   (seconds) => ActionChip(
-                    label: Text(clockText(seconds)),
+                    label: Text(context.numbers.clock(seconds)),
                     onPressed: () => Navigator.pop(context, seconds),
                   ),
                 )
@@ -165,14 +183,14 @@ class _RestDurationDialogState extends State<_RestDurationDialog> {
           const SizedBox(height: 18),
           TextFormField(
             controller: text,
-            decoration: const InputDecoration(
-              labelText: 'Custom duration (seconds)',
+            decoration: InputDecoration(
+              labelText: context.l10n.customDurationSeconds,
             ),
             keyboardType: TextInputType.number,
             validator: (value) {
-              final n = int.tryParse(value ?? '');
+              final n = NumberFormatter.parseInt(value ?? '');
               return n == null || n < 5 || n > 3600
-                  ? 'Enter 5–3600 seconds.'
+                  ? context.l10n.durationRangeError
                   : null;
             },
           ),
@@ -182,15 +200,15 @@ class _RestDurationDialogState extends State<_RestDurationDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         onPressed: () {
           if (formKey.currentState!.validate()) {
-            Navigator.pop(context, int.parse(text.text));
+            Navigator.pop(context, NumberFormatter.parseInt(text.text));
           }
         },
-        child: const Text('Save'),
+        child: Text(context.l10n.save),
       ),
     ],
   );

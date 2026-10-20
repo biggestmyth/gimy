@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
+import '../../l10n/l10n.dart';
 import 'exercise_editor.dart';
 
 class WorkoutEditor extends StatefulWidget {
@@ -9,15 +11,15 @@ class WorkoutEditor extends StatefulWidget {
     super.key,
     this.initial,
     required this.onSave,
-    this.title = 'Edit workout',
-    this.saveLabel = 'Save workout',
+    this.title,
+    this.saveLabel,
     this.onBack,
     this.footer,
   });
   final Workout? initial;
   final Future<void> Function(Workout) onSave;
-  final String title;
-  final String saveLabel;
+  final String? title;
+  final String? saveLabel;
   final VoidCallback? onBack;
   final Widget? footer;
   @override
@@ -81,7 +83,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   Future<void> save() async {
     if (!formKey.currentState!.validate()) return;
     if (exercises.isEmpty) {
-      setState(() => error = 'Add at least one exercise.');
+      setState(() => error = context.l10n.addAtLeastOneExercise);
       return;
     }
     if (saving) return;
@@ -120,20 +122,32 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
     bool grouped,
   ) {
     final index = exercises.indexOf(e);
+    final l10n = context.l10n;
+    final numbers = context.numbers;
+    final options =
+        '${e.dropSetEnabled ? l10n.dropSetSuffix : ''}${e.pyramidEnabled ? l10n.pyramidSuffix : ''}';
     return ListTile(
       leading: grouped
-          ? Text('${member + 1}', style: const TextStyle(color: accent))
+          ? Text(
+              numbers.integer(member + 1),
+              style: const TextStyle(color: accent),
+            )
           : ReorderableDragStartListener(
               index: blockIndex,
               child: const Icon(Icons.drag_indicator, color: subdued),
             ),
-      title: Text('${index + 1}. ${e.name}'),
+      title: Text(l10n.orderedName(numbers.integer(index + 1), e.name)),
       subtitle: Text(
-        '${e.sets} sets × ${e.reps} reps · ${numberText(e.weight)} kg${e.dropSetEnabled ? ' · Drop set' : ''}${e.pyramidEnabled ? ' · Pyramid' : ''}',
+        l10n.setsRepsWeight(
+          numbers.integer(e.sets),
+          numbers.integer(e.reps),
+          numbers.decimal(e.weight),
+          options,
+        ),
       ),
       onTap: () => edit(index),
       trailing: PopupMenuButton<String>(
-        tooltip: 'Options for ${e.name}',
+        tooltip: l10n.exerciseOptions(e.name),
         onSelected: (action) => setState(() {
           if (action == 'delete') {
             exercises.removeAt(index);
@@ -147,16 +161,10 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
         }),
         itemBuilder: (_) => [
           if (grouped && member > 0)
-            const PopupMenuItem(
-              value: 'up',
-              child: Text('Move up in superset'),
-            ),
+            PopupMenuItem(value: 'up', child: Text(l10n.moveUpSuperset)),
           if (grouped && member < blocks[blockIndex].length - 1)
-            const PopupMenuItem(
-              value: 'down',
-              child: Text('Move down in superset'),
-            ),
-          const PopupMenuItem(value: 'delete', child: Text('Delete exercise')),
+            PopupMenuItem(value: 'down', child: Text(l10n.moveDownSuperset)),
+          PopupMenuItem(value: 'delete', child: Text(l10n.deleteExercise)),
         ],
       ),
     );
@@ -165,7 +173,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.title),
+      title: Text(widget.title ?? context.l10n.editWorkout),
       leading: widget.onBack == null
           ? null
           : IconButton(
@@ -179,34 +187,34 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 20),
               child: TextFormField(
                 controller: name,
                 maxLength: 80,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Workout name',
-                  hintText: 'e.g. Leg day',
+                decoration: InputDecoration(
+                  labelText: context.l10n.workoutName,
+                  hintText: context.l10n.workoutNameHint,
                 ),
                 validator: (text) => text == null || text.trim().isEmpty
-                    ? 'Enter a workout name.'
+                    ? context.l10n.enterWorkoutName
                     : null,
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Align(
-                alignment: Alignment.centerLeft,
-                child: Eyebrow('EXERCISES · DRAG TO REORDER'),
+                alignment: AlignmentDirectional.centerStart,
+                child: Eyebrow(context.l10n.exercisesDrag),
               ),
             ),
             const SizedBox(height: 8),
             Expanded(
               child: exercises.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
-                        'Add your first exercise.',
-                        style: TextStyle(color: subdued),
+                        context.l10n.addFirstExercise,
+                        style: const TextStyle(color: subdued),
                       ),
                     )
                   : ReorderableListView.builder(
@@ -238,10 +246,21 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                                     child: const Icon(Icons.drag_indicator),
                                   ),
                                   title: Text(
-                                    'Superset ${blocks.take(blockIndex + 1).where((b) => b.first.supersetGroupId != null).length}',
+                                    context.l10n.supersetNumber(
+                                      context.numbers.integer(
+                                        blocks
+                                            .take(blockIndex + 1)
+                                            .where(
+                                              (b) =>
+                                                  b.first.supersetGroupId !=
+                                                  null,
+                                            )
+                                            .length,
+                                      ),
+                                    ),
                                   ),
-                                  subtitle: const Text(
-                                    'Exercises run together each round',
+                                  subtitle: Text(
+                                    context.l10n.supersetRoundHint,
                                   ),
                                 ),
                               for (
@@ -268,13 +287,17 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                   OutlinedButton.icon(
                     onPressed: saving ? null : () => edit(),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add exercise'),
+                    label: Text(context.l10n.addExercise),
                   ),
                   ErrorBanner(error),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: saving ? null : save,
-                    child: Text(saving ? 'Saving…' : widget.saveLabel),
+                    child: Text(
+                      saving
+                          ? context.l10n.saving
+                          : widget.saveLabel ?? context.l10n.saveWorkout,
+                    ),
                   ),
                   if (widget.footer != null) widget.footer!,
                 ],

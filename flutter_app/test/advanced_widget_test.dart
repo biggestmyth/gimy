@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gimy/core/app_controller.dart';
 import 'package:gimy/core/models.dart';
@@ -9,6 +10,7 @@ import 'package:gimy/features/program/workout_editor.dart';
 import 'package:gimy/features/workout_session/session_page.dart';
 import 'package:gimy/features/history/history_page.dart';
 import 'package:gimy/main.dart';
+import 'package:gimy/l10n/app_localizations.dart';
 
 import 'advanced_fixtures.dart' show advancedExercise, advancedSession, log;
 import 'support.dart';
@@ -27,6 +29,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: gimyTheme(),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
@@ -103,6 +112,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: gimyTheme(),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
         home: WorkoutEditor(
           initial: Workout(
             id: 'w',
@@ -223,6 +239,13 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: gimyTheme(),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: HistoryDetail(session: s),
         ),
       );

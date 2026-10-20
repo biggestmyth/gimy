@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
+import '../../l10n/l10n.dart';
 
 class ExerciseEditor extends StatefulWidget {
   const ExerciseEditor({super.key, this.initial, this.groups = const {}});
@@ -18,7 +20,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
     text: '${widget.initial?.reps ?? 10}',
   );
   late final weight = TextEditingController(
-    text: numberText(widget.initial?.weight ?? 0),
+    text: '${widget.initial?.weight ?? 0}',
   );
   late final drops = TextEditingController(
     text:
@@ -32,9 +34,26 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   final formKey = GlobalKey<FormState>();
   final stageFields =
       <String, ({TextEditingController weight, TextEditingController reps})>{};
-  int get setCount => (int.tryParse(sets.text) ?? 1).clamp(1, 30);
-  int get stageCount =>
-      dropSet ? (int.tryParse(drops.text) ?? 1).clamp(1, 10) + 1 : 1;
+  bool localizedInitialValues = false;
+  int get setCount => (NumberFormatter.parseInt(sets.text) ?? 1).clamp(1, 30);
+  int get stageCount => dropSet
+      ? (NumberFormatter.parseInt(drops.text) ?? 1).clamp(1, 10) + 1
+      : 1;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (localizedInitialValues) return;
+    final numbers = context.numbers;
+    sets.text = numbers.integer(widget.initial?.sets ?? 3);
+    reps.text = numbers.integer(widget.initial?.reps ?? 10);
+    weight.text = numbers.decimal(widget.initial?.weight ?? 0);
+    drops.text = numbers.integer(
+      (widget.initial?.dropCount ?? 0) == 0 ? 1 : widget.initial!.dropCount,
+    );
+    localizedInitialValues = true;
+  }
+
   ({TextEditingController weight, TextEditingController reps}) fields(
     int set,
     int stage,
@@ -45,12 +64,12 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
           initial != null && (initial.dropSetEnabled || initial.pyramidEnabled)
           ? initial.templateFor(set, stage)
           : StageTemplate(
-              weight: double.tryParse(weight.text.replaceAll(',', '.')) ?? 0,
-              reps: int.tryParse(reps.text) ?? 10,
+              weight: NumberFormatter.parseDouble(weight.text) ?? 0,
+              reps: NumberFormatter.parseInt(reps.text) ?? 10,
             );
       return (
-        weight: TextEditingController(text: numberText(t.weight)),
-        reps: TextEditingController(text: '${t.reps}'),
+        weight: TextEditingController(text: context.numbers.decimal(t.weight)),
+        reps: TextEditingController(text: context.numbers.integer(t.reps)),
       );
     });
   }
@@ -71,14 +90,19 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   }
 
   String? integer(String? v, int min, int max) {
-    final n = int.tryParse(v ?? '');
-    return n == null || n < min || n > max ? 'Enter $min–$max.' : null;
+    final n = NumberFormatter.parseInt(v ?? '');
+    return n == null || n < min || n > max
+        ? context.l10n.integerRangeError(
+            context.numbers.integer(min),
+            context.numbers.integer(max),
+          )
+        : null;
   }
 
   String? validWeight(String? v) {
-    final n = double.tryParse((v ?? '').replaceAll(',', '.'));
+    final n = NumberFormatter.parseDouble(v ?? '');
     return n == null || !StageTemplate(weight: n, reps: 1).valid
-        ? 'Use 0–500 kg, in 0.5 kg steps.'
+        ? context.l10n.weightRangeError
         : null;
   }
 
@@ -93,13 +117,12 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
             stages: [
               for (var stage = 1; stage <= stageCount; stage++)
                 StageTemplate(
-                  weight: double.parse(
-                    fields(
-                      pyramid ? n : 1,
-                      stage,
-                    ).weight.text.replaceAll(',', '.'),
-                  ),
-                  reps: int.parse(fields(pyramid ? n : 1, stage).reps.text),
+                  weight: NumberFormatter.parseDouble(
+                    fields(pyramid ? n : 1, stage).weight.text,
+                  )!,
+                  reps: NumberFormatter.parseInt(
+                    fields(pyramid ? n : 1, stage).reps.text,
+                  )!,
                 ),
             ],
           ),
@@ -112,13 +135,13 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
         id: widget.initial?.id ?? newId(),
         name: name.text.trim(),
         sets: setCount,
-        reps: int.parse(reps.text),
-        weight: double.parse(weight.text.replaceAll(',', '.')),
+        reps: NumberFormatter.parseInt(reps.text)!,
+        weight: NumberFormatter.parseDouble(weight.text)!,
         supersetGroupId: superset
             ? (group == '__new__' ? newGroupId : group)
             : null,
         dropSetEnabled: dropSet,
-        dropCount: dropSet ? int.parse(drops.text) : 0,
+        dropCount: dropSet ? NumberFormatter.parseInt(drops.text)! : 0,
         pyramidEnabled: pyramid,
         setTemplates: templates,
       ),
@@ -128,7 +151,11 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: Text(widget.initial == null ? 'Add exercise' : 'Edit exercise'),
+    title: Text(
+      widget.initial == null
+          ? context.l10n.addExercise
+          : context.l10n.editExercise,
+    ),
     content: SizedBox(
       width: 360,
       child: Form(
@@ -139,16 +166,16 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
             TextFormField(
               controller: name,
               maxLength: 100,
-              decoration: const InputDecoration(labelText: 'Exercise name'),
+              decoration: InputDecoration(labelText: context.l10n.exerciseName),
               validator: (v) => v == null || v.trim().isEmpty
-                  ? 'Enter an exercise name.'
+                  ? context.l10n.enterExerciseName
                   : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: sets,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Default sets'),
+              decoration: InputDecoration(labelText: context.l10n.defaultSets),
               validator: (v) => integer(v, 1, 30),
               onChanged: (_) => setState(() {}),
             ),
@@ -156,7 +183,7 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
             TextFormField(
               controller: reps,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Default reps'),
+              decoration: InputDecoration(labelText: context.l10n.defaultReps),
               validator: (v) => integer(v, 1, 100),
             ),
             const SizedBox(height: 12),
@@ -165,9 +192,9 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
-                labelText: 'Default weight (kg)',
-                helperText: '0–500 kg, in 0.5 kg steps',
+              decoration: InputDecoration(
+                labelText: context.l10n.defaultWeightKg,
+                helperText: context.l10n.weightRangeHint,
               ),
               validator: validWeight,
             ),
@@ -175,12 +202,12 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
             ExpansionTile(
               key: const Key('set-options'),
               tilePadding: EdgeInsets.zero,
-              title: const Text('Set Options'),
+              title: Text(context.l10n.setOptions),
               initiallyExpanded: superset || dropSet || pyramid,
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Add to Superset'),
+                  title: Text(context.l10n.addToSuperset),
                   value: superset,
                   onChanged: (v) => setState(() => superset = v),
                 ),
@@ -189,13 +216,13 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                     key: const Key('superset-group'),
                     initialValue: group,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Superset group',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.supersetGroup,
                     ),
                     items: [
-                      const DropdownMenuItem(
+                      DropdownMenuItem(
                         value: '__new__',
-                        child: Text('Create new superset'),
+                        child: Text(context.l10n.createNewSuperset),
                       ),
                       for (final entry in widget.groups.entries)
                         DropdownMenuItem(
@@ -209,14 +236,14 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                           !widget.groups.containsKey(group))
                         DropdownMenuItem(
                           value: group,
-                          child: const Text('Current superset'),
+                          child: Text(context.l10n.currentSuperset),
                         ),
                     ],
                     onChanged: (v) => setState(() => group = v!),
                   ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Drop Set'),
+                  title: Text(context.l10n.dropSet),
                   value: dropSet,
                   onChanged: (v) => setState(() => dropSet = v),
                 ),
@@ -224,52 +251,58 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                   TextFormField(
                     controller: drops,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Number of drops',
-                      helperText: '1 initial stage + drops (up to 10)',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.numberOfDrops,
+                      helperText: context.l10n.dropCountHint,
                     ),
                     validator: (v) => integer(v, 1, 10),
                     onChanged: (_) => setState(() {}),
                   ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Pyramid Weight'),
-                  subtitle: const Text(
-                    'Different weight and reps for each set',
-                  ),
+                  title: Text(context.l10n.pyramidWeight),
+                  subtitle: Text(context.l10n.pyramidHint),
                   value: pyramid,
                   onChanged: (v) => setState(() => pyramid = v),
                 ),
                 if (dropSet || pyramid) ...[
                   if (dropSet && !pyramid)
-                    const Text(
-                      'These stage defaults are reused for every set.',
-                      style: TextStyle(color: subdued),
+                    Text(
+                      context.l10n.reusedStageDefaults,
+                      style: const TextStyle(color: subdued),
                     ),
                   for (var n = 1; n <= (pyramid ? setCount : 1); n++) ...[
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       child: Align(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: Text(
-                          pyramid ? 'Set $n defaults' : 'Stage defaults',
+                          pyramid
+                              ? context.l10n.setDefaults(
+                                  context.numbers.integer(n),
+                                )
+                              : context.l10n.stageDefaults,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
                     for (var stage = 1; stage <= stageCount; stage++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsetsDirectional.only(bottom: 14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (dropSet)
                               Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsetsDirectional.only(
+                                  bottom: 8,
+                                ),
                                 child: Text(
                                   stage == 1
-                                      ? 'Initial stage'
-                                      : 'Drop ${stage - 1}',
+                                      ? context.l10n.initialStage
+                                      : context.l10n.dropNumber(
+                                          context.numbers.integer(stage - 1),
+                                        ),
                                   style: const TextStyle(color: subdued),
                                 ),
                               ),
@@ -284,8 +317,8 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                                         const TextInputType.numberWithOptions(
                                           decimal: true,
                                         ),
-                                    decoration: const InputDecoration(
-                                      labelText: 'Weight (kg)',
+                                    decoration: InputDecoration(
+                                      labelText: context.l10n.weightKg,
                                     ),
                                     validator: validWeight,
                                   ),
@@ -296,8 +329,8 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                                     key: ValueKey('template-$n-$stage-reps'),
                                     controller: fields(n, stage).reps,
                                     keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Reps',
+                                    decoration: InputDecoration(
+                                      labelText: context.l10n.reps,
                                     ),
                                     validator: (v) => integer(v, 1, 100),
                                   ),
@@ -318,9 +351,9 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(context.l10n.cancel),
       ),
-      FilledButton(onPressed: save, child: const Text('Save exercise')),
+      FilledButton(onPressed: save, child: Text(context.l10n.saveExercise)),
     ],
   );
 }

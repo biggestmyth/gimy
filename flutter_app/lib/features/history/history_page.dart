@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
+import '../../l10n/l10n.dart';
 
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key, required this.sessions});
@@ -9,17 +11,17 @@ class HistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomScrollView(
     slivers: [
-      const SliverPadding(
-        padding: EdgeInsets.fromLTRB(24, 32, 24, 24),
+      SliverPadding(
+        padding: const EdgeInsetsDirectional.fromSTEB(24, 32, 24, 24),
         sliver: SliverToBoxAdapter(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Eyebrow('YOUR TRAINING LOG'),
-              SizedBox(height: 12),
+              Eyebrow(context.l10n.yourTrainingLog),
+              const SizedBox(height: 12),
               Text(
-                'History',
-                style: TextStyle(
+                context.l10n.history,
+                style: const TextStyle(
                   fontSize: 40,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -1.5,
@@ -30,15 +32,15 @@ class HistoryPage extends StatelessWidget {
         ),
       ),
       if (sessions.isEmpty)
-        const SliverFillRemaining(
+        SliverFillRemaining(
           hasScrollBody: false,
           child: Center(
             child: Padding(
-              padding: EdgeInsets.all(28),
+              padding: const EdgeInsets.all(28),
               child: Text(
-                'Your first session starts the story.\nCompleted workouts will appear here.',
+                context.l10n.historyEmpty,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: subdued, height: 1.6),
+                style: const TextStyle(color: subdued, height: 1.6),
               ),
             ),
           ),
@@ -57,7 +59,14 @@ class HistoryPage extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 19),
             ),
             subtitle: Text(
-              '${dateText(session.startedAt)} · ${timeText(session.startedAt)}\n${session.duration(session.finishedAt!).inMinutes} min · ${session.completedSets} sets',
+              context.l10n.historySummary(
+                context.numbers.date(session.startedAt),
+                context.numbers.time(session.startedAt),
+                context.numbers.integer(
+                  session.duration(session.finishedAt!).inMinutes,
+                ),
+                context.numbers.integer(session.completedSets),
+              ),
             ),
             isThreeLine: true,
             trailing: const Icon(
@@ -83,11 +92,11 @@ class HistoryDetail extends StatelessWidget {
   final WorkoutSession session;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Session details')),
+    appBar: AppBar(title: Text(context.l10n.sessionDetails)),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const Eyebrow('COMPLETED · READ ONLY'),
+        Eyebrow(context.l10n.completedReadOnly),
         const SizedBox(height: 16),
         Text(
           session.workoutName,
@@ -95,7 +104,14 @@ class HistoryDetail extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          '${dateText(session.startedAt)} · ${timeText(session.startedAt)}\n${session.duration(session.finishedAt!).inMinutes} min · finished ${timeText(session.finishedAt!)}',
+          context.l10n.historyDetailSummary(
+            context.numbers.date(session.startedAt),
+            context.numbers.time(session.startedAt),
+            context.numbers.integer(
+              session.duration(session.finishedAt!).inMinutes,
+            ),
+            context.numbers.time(session.finishedAt!),
+          ),
           style: const TextStyle(color: subdued, height: 1.6),
         ),
         for (var index = 0; index < session.exercises.length; index++) ...[
@@ -105,9 +121,9 @@ class HistoryDetail extends StatelessWidget {
                       session.exercises[index].exercise.supersetGroupId)) ...[
             const SizedBox(height: 28),
             const Divider(color: accent),
-            const Eyebrow('SUPERSET'),
+            Eyebrow(context.l10n.superset),
           ],
-          ...exerciseDetails(session.exercises[index]),
+          ...exerciseDetails(context, session.exercises[index]),
           if (session.exercises[index].exercise.supersetGroupId != null &&
               (index == session.exercises.length - 1 ||
                   session.exercises[index + 1].exercise.supersetGroupId !=
@@ -118,18 +134,18 @@ class HistoryDetail extends StatelessWidget {
     ),
   );
 
-  List<Widget> exerciseDetails(ExerciseLog exercise) => [
+  List<Widget> exerciseDetails(BuildContext context, ExerciseLog exercise) => [
     const SizedBox(height: 28),
     Text(
       exercise.exercise.name,
       style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
     ),
     if (exercise.skipped)
-      const Padding(
-        padding: EdgeInsets.only(top: 6),
+      Padding(
+        padding: const EdgeInsetsDirectional.only(top: 6),
         child: Text(
-          'Remaining exercise skipped',
-          style: TextStyle(color: subdued),
+          context.l10n.remainingExerciseSkipped,
+          style: const TextStyle(color: subdued),
         ),
       ),
     const SizedBox(height: 8),
@@ -139,15 +155,18 @@ class HistoryDetail extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Set ${set.number}', style: const TextStyle(color: subdued)),
+            Text(
+              context.l10n.setNumber(context.numbers.integer(set.number)),
+              style: const TextStyle(color: subdued),
+            ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 for (var i = 0; i < set.effectiveStages.length; i++)
                   Padding(
-                    padding: EdgeInsets.only(top: i == 0 ? 0 : 6),
+                    padding: EdgeInsetsDirectional.only(top: i == 0 ? 0 : 6),
                     child: Text(
-                      '${i > 0 ? '↓ ' : ''}${set.effectiveStages[i].skipped ? 'Skipped' : '${numberText(set.effectiveStages[i].weight)} kg × ${set.effectiveStages[i].reps}'}',
+                      '${i > 0 ? '↓ ' : ''}${set.effectiveStages[i].skipped ? context.l10n.skipped : context.l10n.stageResult(context.numbers.decimal(set.effectiveStages[i].weight), context.numbers.integer(set.effectiveStages[i].reps))}',
                       style: TextStyle(
                         color: set.effectiveStages[i].skipped
                             ? subdued

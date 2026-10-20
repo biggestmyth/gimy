@@ -22,7 +22,7 @@ class GimyController extends ChangeNotifier {
       loaded = true;
       error = null;
     } catch (_) {
-      error = 'Could not open your local data. Please retry.';
+      error = 'loadError';
     }
     notifyListeners();
   }
@@ -37,7 +37,7 @@ class GimyController extends ChangeNotifier {
       state = await repository.load();
       return true;
     } catch (_) {
-      error = 'Could not save. Your last saved progress is safe. Please retry.';
+      error = 'saveError';
       return false;
     } finally {
       busy = false;

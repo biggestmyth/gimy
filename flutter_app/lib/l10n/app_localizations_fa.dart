@@ -1,0 +1,570 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Persian (`fa`).
+class AppLocalizationsFa extends AppLocalizations {
+  AppLocalizationsFa([String locale = 'fa']) : super(locale);
+
+  @override
+  String get appTitle => 'Gimy';
+
+  @override
+  String get brandName => 'gimy';
+
+  @override
+  String get creatorCredit => 'A.H و M.S';
+
+  @override
+  String get retry => 'تلاش دوباره';
+
+  @override
+  String get home => 'خانه';
+
+  @override
+  String get history => 'تاریخچه';
+
+  @override
+  String get insights => 'آمار';
+
+  @override
+  String get settings => 'تنظیمات';
+
+  @override
+  String get loadError => 'اطلاعات محلی باز نشد. دوباره تلاش کن.';
+
+  @override
+  String get saveError =>
+      'ذخیره انجام نشد. آخرین اطلاعات ذخیره‌شده امن است؛ دوباره تلاش کن.';
+
+  @override
+  String get chooseWorkout => 'انتخاب تمرین';
+
+  @override
+  String get chooseWorkoutHint => 'این جلسه ترتیب برنامه را تغییر نمی‌دهد.';
+
+  @override
+  String exerciseCount(String count) {
+    return '$count حرکت';
+  }
+
+  @override
+  String sessionCount(String count) {
+    return '$count جلسه';
+  }
+
+  @override
+  String get nextWorkout => 'تمرین بعدی';
+
+  @override
+  String get readyToSave => 'آمادهٔ ذخیره';
+
+  @override
+  String get workoutInProgress => 'تمرین در حال اجرا';
+
+  @override
+  String workoutExerciseSetCount(String exercises, String sets) {
+    return '$exercises حرکت · $sets ست';
+  }
+
+  @override
+  String setsRecorded(String count) {
+    return '$count ست ثبت شده · ذخیره‌شده روی دستگاه';
+  }
+
+  @override
+  String get reviewAndSaveWorkout => 'بازبینی و ذخیره تمرین';
+
+  @override
+  String get resumeWorkout => 'ادامه تمرین';
+
+  @override
+  String get startWorkout => 'شروع تمرین';
+
+  @override
+  String get skipWorkout => 'رد کردن تمرین';
+
+  @override
+  String get chooseAnother => 'انتخاب تمرین دیگر';
+
+  @override
+  String get yourRoutineYourPace => 'برنامهٔ تو، سرعت تو';
+
+  @override
+  String get bringRoutine => 'برنامه تمرینی‌ات را\nوارد Gimy کن';
+
+  @override
+  String get workoutsInRoutine => 'تعداد تمرین‌های برنامه';
+
+  @override
+  String get setupRoutine => 'تنظیم برنامه تمرینی';
+
+  @override
+  String workoutProgress(String current, String total) {
+    return 'تمرین $current از $total';
+  }
+
+  @override
+  String get finishSetup => 'پایان تنظیمات';
+
+  @override
+  String get saveNextWorkout => 'ذخیره و تمرین بعدی';
+
+  @override
+  String get addExercise => 'افزودن حرکت';
+
+  @override
+  String get editExercise => 'ویرایش حرکت';
+
+  @override
+  String get exerciseName => 'نام حرکت';
+
+  @override
+  String get enterExerciseName => 'نام حرکت را وارد کن.';
+
+  @override
+  String get defaultSets => 'تعداد ست پیش‌فرض';
+
+  @override
+  String get defaultReps => 'تکرار پیش‌فرض';
+
+  @override
+  String get defaultWeightKg => 'وزن پیش‌فرض (کیلوگرم)';
+
+  @override
+  String get weightRangeHint => '۰ تا ۵۰۰ کیلوگرم، با گام ۰٫۵';
+
+  @override
+  String integerRangeError(String min, String max) {
+    return 'عددی بین $min تا $max وارد کن.';
+  }
+
+  @override
+  String get weightRangeError => 'وزن باید بین ۰ تا ۵۰۰ و با گام ۰٫۵ باشد.';
+
+  @override
+  String get setOptions => 'گزینه‌های ست';
+
+  @override
+  String get addToSuperset => 'افزودن به سوپرست';
+
+  @override
+  String get supersetGroup => 'گروه سوپرست';
+
+  @override
+  String get createNewSuperset => 'ساخت سوپرست جدید';
+
+  @override
+  String get currentSuperset => 'سوپرست فعلی';
+
+  @override
+  String get dropSet => 'دراپ‌ست';
+
+  @override
+  String get numberOfDrops => 'تعداد کاهش وزن';
+
+  @override
+  String get dropCountHint => 'یک مرحلهٔ اولیه + کاهش‌ها (حداکثر ۱۰)';
+
+  @override
+  String get pyramidWeight => 'وزن هرمی';
+
+  @override
+  String get pyramidHint => 'وزن و تکرار متفاوت برای هر ست';
+
+  @override
+  String get reusedStageDefaults =>
+      'مقادیر این مراحل برای همهٔ ست‌ها استفاده می‌شود.';
+
+  @override
+  String setDefaults(String number) {
+    return 'مقادیر پیش‌فرض ست $number';
+  }
+
+  @override
+  String get stageDefaults => 'مقادیر پیش‌فرض مراحل';
+
+  @override
+  String get initialStage => 'مرحلهٔ اولیه';
+
+  @override
+  String dropNumber(String number) {
+    return 'کاهش $number';
+  }
+
+  @override
+  String get weightKg => 'وزن (کیلوگرم)';
+
+  @override
+  String get reps => 'تکرار';
+
+  @override
+  String get cancel => 'انصراف';
+
+  @override
+  String get saveExercise => 'ذخیره حرکت';
+
+  @override
+  String get editWorkout => 'ویرایش تمرین';
+
+  @override
+  String get saveWorkout => 'ذخیره تمرین';
+
+  @override
+  String get addAtLeastOneExercise => 'حداقل یک حرکت اضافه کن.';
+
+  @override
+  String setsRepsWeight(
+    String sets,
+    String reps,
+    String weight,
+    String options,
+  ) {
+    return '$sets ست × $reps تکرار · $weight کیلوگرم$options';
+  }
+
+  @override
+  String get dropSetSuffix => ' · دراپ‌ست';
+
+  @override
+  String get pyramidSuffix => ' · هرمی';
+
+  @override
+  String exerciseOptions(String name) {
+    return 'گزینه‌های $name';
+  }
+
+  @override
+  String orderedName(String number, String name) {
+    return '$number. $name';
+  }
+
+  @override
+  String get moveUpSuperset => 'انتقال به بالای سوپرست';
+
+  @override
+  String get moveDownSuperset => 'انتقال به پایین سوپرست';
+
+  @override
+  String get deleteExercise => 'حذف حرکت';
+
+  @override
+  String get workoutName => 'نام تمرین';
+
+  @override
+  String get workoutNameHint => 'مثلاً روز پا';
+
+  @override
+  String get enterWorkoutName => 'نام تمرین را وارد کن.';
+
+  @override
+  String get exercisesDrag => 'حرکت‌ها · برای جابه‌جایی بکش';
+
+  @override
+  String get addFirstExercise => 'اولین حرکت را اضافه کن.';
+
+  @override
+  String supersetNumber(String number) {
+    return 'سوپرست $number';
+  }
+
+  @override
+  String get supersetRoundHint => 'حرکت‌ها در هر دور پشت سر هم اجرا می‌شوند';
+
+  @override
+  String get saving => 'در حال ذخیره…';
+
+  @override
+  String get newWorkout => 'تمرین جدید';
+
+  @override
+  String get trainingProgram => 'برنامه تمرینی';
+
+  @override
+  String get programReorderHint =>
+      'برای تنظیم ترتیب بکش. برای ویرایش حرکت‌ها روی تمرین بزن.';
+
+  @override
+  String deleteWorkout(String name) {
+    return 'حذف $name';
+  }
+
+  @override
+  String get addWorkout => 'افزودن تمرین';
+
+  @override
+  String get saveProgram => 'ذخیره برنامه';
+
+  @override
+  String get makeItYours => 'شخصی‌سازی';
+
+  @override
+  String get training => 'تمرین';
+
+  @override
+  String get finishActiveToEdit => 'برای ویرایش، تمرین فعال را تمام کن.';
+
+  @override
+  String programSummary(String count) {
+    return '$count تمرین · ویرایش نام، ترتیب و ست‌ها';
+  }
+
+  @override
+  String get language => 'زبان';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get persian => 'فارسی';
+
+  @override
+  String get recovery => 'ریکاوری';
+
+  @override
+  String get restBetweenSets => 'استراحت بین ست‌ها';
+
+  @override
+  String get restHint => 'بعد از هر ست کمی نفس تازه کن.';
+
+  @override
+  String get defaultRestDuration => 'زمان پیش‌فرض استراحت';
+
+  @override
+  String get offlineDescription =>
+      'برنامه و جلسه‌ها روی همین دستگاه می‌مانند.\nنسخه ۲٫۱٫۰ · آفلاین';
+
+  @override
+  String get restDuration => 'زمان استراحت';
+
+  @override
+  String get customDurationSeconds => 'زمان دلخواه (ثانیه)';
+
+  @override
+  String get durationRangeError => 'زمانی بین ۵ تا ۳۶۰۰ ثانیه وارد کن.';
+
+  @override
+  String get save => 'ذخیره';
+
+  @override
+  String get yourTrainingLog => 'گزارش تمرین‌های تو';
+
+  @override
+  String get historyEmpty =>
+      'اولین جلسه، شروع مسیر توست.\nتمرین‌های کامل‌شده اینجا نمایش داده می‌شوند.';
+
+  @override
+  String historySummary(String date, String time, String minutes, String sets) {
+    return '$date · $time\n$minutes دقیقه · $sets ست';
+  }
+
+  @override
+  String get sessionDetails => 'جزئیات جلسه';
+
+  @override
+  String get completedReadOnly => 'تکمیل‌شده · فقط خواندنی';
+
+  @override
+  String historyDetailSummary(
+    String date,
+    String time,
+    String minutes,
+    String finished,
+  ) {
+    return '$date · $time\n$minutes دقیقه · پایان $finished';
+  }
+
+  @override
+  String get superset => 'سوپرست';
+
+  @override
+  String get remainingExerciseSkipped => 'ادامهٔ حرکت رد شد';
+
+  @override
+  String setNumber(String number) {
+    return 'ست $number';
+  }
+
+  @override
+  String get skipped => 'رد شد';
+
+  @override
+  String stageResult(String weight, String reps) {
+    return '$weight کیلوگرم × $reps';
+  }
+
+  @override
+  String get progressEmpty =>
+      'پیشرفتت از اینجا شروع می‌شود\n\nچند تمرین را کامل کن تا Gimy فعالیت و پیشرفتت را نشان دهد.';
+
+  @override
+  String get performance => 'عملکرد';
+
+  @override
+  String get workouts => 'تمرین‌ها';
+
+  @override
+  String get thisWeek => 'این هفته';
+
+  @override
+  String get totalSets => 'مجموع ست‌ها';
+
+  @override
+  String get trainingTime => 'زمان تمرین';
+
+  @override
+  String hoursMinutes(String hours, String minutes) {
+    return '$hours ساعت و $minutes دقیقه';
+  }
+
+  @override
+  String get recentWorkouts => 'تمرین‌های اخیر';
+
+  @override
+  String recentWorkoutSummary(String sets, String date) {
+    return '$sets ست · $date';
+  }
+
+  @override
+  String get saveReturnHome => 'ذخیره و بازگشت به خانه';
+
+  @override
+  String setProgress(String done, String total) {
+    return '$done / $total ست';
+  }
+
+  @override
+  String supersetRound(String superset, String round) {
+    return 'سوپرست $superset · دور $round';
+  }
+
+  @override
+  String get set => 'ست';
+
+  @override
+  String fraction(String current, String total) {
+    return '$current / $total';
+  }
+
+  @override
+  String stageOf(String current, String total) {
+    return 'مرحله $current از $total';
+  }
+
+  @override
+  String get exerciseSkipped => 'حرکت رد شد';
+
+  @override
+  String get takeABreath => 'کمی نفس تازه کن';
+
+  @override
+  String get nextSetReady => 'هر وقت آماده‌ای، ست بعدی منتظر توست.';
+
+  @override
+  String get addThirtySeconds => '+۳۰ ثانیه';
+
+  @override
+  String get skipRest => 'رد کردن استراحت';
+
+  @override
+  String get sessionSummary => 'خلاصه جلسه';
+
+  @override
+  String get returnHome => 'بازگشت به خانه';
+
+  @override
+  String get workoutComplete => 'تمرین\nتمام شد.';
+
+  @override
+  String get duration => 'مدت زمان';
+
+  @override
+  String get completedExercises => 'حرکت‌های کامل‌شده';
+
+  @override
+  String get completedSets => 'ست‌های کامل‌شده';
+
+  @override
+  String get skippedSets => 'ست‌های ردشده';
+
+  @override
+  String get skippedExercises => 'حرکت‌های ردشده';
+
+  @override
+  String get finishAndSave => 'پایان و ذخیره';
+
+  @override
+  String get weight => 'وزن';
+
+  @override
+  String get kilogramsShort => 'کیلوگرم';
+
+  @override
+  String get repsLabel => 'تکرار';
+
+  @override
+  String get repetitions => 'تکرار';
+
+  @override
+  String get completeStage => 'ثبت مرحله';
+
+  @override
+  String get completeSet => 'ثبت ست';
+
+  @override
+  String get skipStage => 'رد کردن مرحله';
+
+  @override
+  String get skipSet => 'رد کردن ست';
+
+  @override
+  String get skipHintStage =>
+      'برای رد کردن مرحله بزن · برای رد کردن حرکت نگه دار';
+
+  @override
+  String get skipHintSet => 'برای رد کردن ست بزن · برای رد کردن حرکت نگه دار';
+
+  @override
+  String holdToSkipExercise(String label) {
+    return '$label. برای رد کردن حرکت نگه دار.';
+  }
+
+  @override
+  String get jalaliMonth1 => 'فروردین';
+
+  @override
+  String get jalaliMonth2 => 'اردیبهشت';
+
+  @override
+  String get jalaliMonth3 => 'خرداد';
+
+  @override
+  String get jalaliMonth4 => 'تیر';
+
+  @override
+  String get jalaliMonth5 => 'مرداد';
+
+  @override
+  String get jalaliMonth6 => 'شهریور';
+
+  @override
+  String get jalaliMonth7 => 'مهر';
+
+  @override
+  String get jalaliMonth8 => 'آبان';
+
+  @override
+  String get jalaliMonth9 => 'آذر';
+
+  @override
+  String get jalaliMonth10 => 'دی';
+
+  @override
+  String get jalaliMonth11 => 'بهمن';
+
+  @override
+  String get jalaliMonth12 => 'اسفند';
+}

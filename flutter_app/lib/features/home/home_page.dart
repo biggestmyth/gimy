@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_controller.dart';
+import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
+import '../../l10n/l10n.dart';
 import '../workout_session/session_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -24,6 +26,8 @@ class HomePage extends StatelessWidget {
   }
 
   Future<void> choose(BuildContext context) async {
+    final l10n = context.l10n;
+    final numbers = context.numbers;
     final selected = await showModalBottomSheet<Workout>(
       context: context,
       showDragHandle: true,
@@ -31,19 +35,22 @@ class HomePage extends StatelessWidget {
         child: ListView(
           shrinkWrap: true,
           children: [
-            const Padding(
-              padding: EdgeInsets.all(24),
+            Padding(
+              padding: const EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Choose a workout',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                    l10n.chooseWorkout,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
-                    'This session won’t change your rotation.',
-                    style: TextStyle(color: subdued),
+                    l10n.chooseWorkoutHint,
+                    style: const TextStyle(color: subdued),
                   ),
                 ],
               ),
@@ -51,7 +58,9 @@ class HomePage extends StatelessWidget {
             for (final workout in controller.state.workouts)
               ListTile(
                 title: Text(workout.name),
-                subtitle: Text('${workout.exercises.length} exercises'),
+                subtitle: Text(
+                  l10n.exerciseCount(numbers.integer(workout.exercises.length)),
+                ),
                 onTap: () => Navigator.pop(sheet, workout),
               ),
           ],
@@ -65,6 +74,8 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final numbers = context.numbers;
     final draft = controller.state.draft;
     final next = controller.suggested!;
     return LayoutBuilder(
@@ -80,9 +91,9 @@ class HomePage extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'gimy',
-                      style: TextStyle(
+                    Text(
+                      l10n.brandName,
+                      style: const TextStyle(
                         color: accent,
                         fontSize: 36,
                         letterSpacing: -2,
@@ -90,7 +101,9 @@ class HomePage extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${controller.state.history.length} sessions',
+                      l10n.sessionCount(
+                        numbers.integer(controller.state.history.length),
+                      ),
                       style: const TextStyle(color: subdued, fontSize: 12),
                     ),
                   ],
@@ -102,10 +115,10 @@ class HomePage extends StatelessWidget {
                     children: [
                       Eyebrow(
                         draft == null
-                            ? 'NEXT WORKOUT'
+                            ? l10n.nextWorkout
                             : draft.readyToFinish
-                            ? 'READY TO SAVE'
-                            : 'WORKOUT IN PROGRESS',
+                            ? l10n.readyToSave
+                            : l10n.workoutInProgress,
                       ),
                       const SizedBox(height: 18),
                       Text(
@@ -120,8 +133,18 @@ class HomePage extends StatelessWidget {
                       const SizedBox(height: 18),
                       Text(
                         draft == null
-                            ? '${next.exercises.length} exercises · ${next.exercises.fold<int>(0, (n, e) => n + e.sets)} sets'
-                            : '${draft.completedSets} sets recorded · saved on this device',
+                            ? l10n.workoutExerciseSetCount(
+                                numbers.integer(next.exercises.length),
+                                numbers.integer(
+                                  next.exercises.fold<int>(
+                                    0,
+                                    (n, e) => n + e.sets,
+                                  ),
+                                ),
+                              )
+                            : l10n.setsRecorded(
+                                numbers.integer(draft.completedSets),
+                              ),
                         style: const TextStyle(color: subdued, fontSize: 15),
                       ),
                       const SizedBox(height: 36),
@@ -140,7 +163,7 @@ class HomePage extends StatelessWidget {
                               SizedBox(
                                 width: 30,
                                 child: Text(
-                                  '${i + 1}'.padLeft(2, '0'),
+                                  numbers.twoDigits(i + 1),
                                   style: const TextStyle(
                                     color: subdued,
                                     fontSize: 12,
@@ -174,9 +197,9 @@ class HomePage extends StatelessWidget {
                       child: Text(
                         draft != null
                             ? draft.readyToFinish
-                                  ? 'Review & save workout'
-                                  : 'Resume workout'
-                            : 'Start workout',
+                                  ? l10n.reviewAndSaveWorkout
+                                  : l10n.resumeWorkout
+                            : l10n.startWorkout,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -188,7 +211,7 @@ class HomePage extends StatelessWidget {
                               onPressed: controller.busy
                                   ? null
                                   : controller.skipSuggested,
-                              child: const Text('Skip workout'),
+                              child: Text(l10n.skipWorkout),
                             ),
                           ),
                           Expanded(
@@ -196,7 +219,7 @@ class HomePage extends StatelessWidget {
                               onPressed: controller.busy
                                   ? null
                                   : () => choose(context),
-                              child: const Text('Choose another'),
+                              child: Text(l10n.chooseAnother),
                             ),
                           ),
                         ],

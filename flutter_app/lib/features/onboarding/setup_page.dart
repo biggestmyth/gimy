@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_controller.dart';
 import '../../core/models.dart';
+import '../../core/localization.dart';
 import '../../core/widgets.dart';
+import '../../l10n/l10n.dart';
 import '../program/workout_editor.dart';
 
 class SetupPage extends StatefulWidget {
@@ -18,12 +20,19 @@ class _SetupPageState extends State<SetupPage> {
   final workouts = <Workout>[];
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final numbers = context.numbers;
     if (index != null) {
       return WorkoutEditor(
         key: ValueKey(index),
         initial: index! < workouts.length ? workouts[index!] : null,
-        title: 'Workout ${index! + 1} of $count',
-        saveLabel: index! + 1 == count ? 'Finish setup' : 'Save & next workout',
+        title: l10n.workoutProgress(
+          numbers.integer(index! + 1),
+          numbers.integer(count),
+        ),
+        saveLabel: index! + 1 == count
+            ? l10n.finishSetup
+            : l10n.saveNextWorkout,
         onBack: () => setState(() {
           if (index == 0) {
             index = null;
@@ -61,9 +70,9 @@ class _SetupPageState extends State<SetupPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 24),
-                    const Text(
-                      'gimy',
-                      style: TextStyle(
+                    Text(
+                      l10n.brandName,
+                      style: const TextStyle(
                         fontSize: 36,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -2,
@@ -71,11 +80,11 @@ class _SetupPageState extends State<SetupPage> {
                       ),
                     ),
                     const SizedBox(height: 36),
-                    const Eyebrow('YOUR ROUTINE, YOUR PACE'),
+                    Eyebrow(l10n.yourRoutineYourPace),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Bring your workout\nroutine into Gimy',
-                      style: TextStyle(
+                    Text(
+                      l10n.bringRoutine,
+                      style: const TextStyle(
                         fontSize: 32,
                         height: 1.15,
                         fontWeight: FontWeight.w700,
@@ -86,17 +95,17 @@ class _SetupPageState extends State<SetupPage> {
                     SizedBox(
                       height: 210,
                       child: NumericWheel(
-                        label: 'WORKOUTS IN YOUR ROUTINE',
+                        label: l10n.workoutsInRoutine,
                         initialIndex: count - 1,
                         count: 20,
-                        valueLabel: (i) => '${i + 1}',
+                        valueLabel: (i) => numbers.integer(i + 1),
                         onChanged: (i) => count = i + 1,
                       ),
                     ),
                     const SizedBox(height: 36),
                     FilledButton(
                       onPressed: () => setState(() => index = 0),
-                      child: const Text('Set up my routine'),
+                      child: Text(l10n.setupRoutine),
                     ),
                     const SizedBox(height: 20),
                   ],

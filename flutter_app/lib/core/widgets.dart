@@ -2,13 +2,15 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
+
 const accent = Color(0xffDAFF73);
 const canvas = Color(0xff101210);
 const panel = Color(0xff1C201B);
 const subdued = Color(0xffA5ADA0);
 
-ThemeData gimyTheme() => ThemeData(
-  fontFamily: 'Roboto',
+ThemeData gimyTheme([Locale locale = const Locale('en')]) => ThemeData(
+  fontFamily: locale.languageCode == 'fa' ? 'Vazirmatn' : 'Roboto',
   brightness: Brightness.dark,
   useMaterial3: true,
   scaffoldBackgroundColor: canvas,
@@ -34,11 +36,7 @@ ThemeData gimyTheme() => ThemeData(
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(58),
-      textStyle: const TextStyle(
-        fontFamily: 'Roboto',
-        fontSize: 16,
-        fontWeight: FontWeight.w700,
-      ),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
   ),
@@ -53,16 +51,6 @@ ThemeData gimyTheme() => ThemeData(
     indicatorColor: panel,
   ),
 );
-
-String clockText(int seconds) =>
-    '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
-String numberText(double value) => value == value.roundToDouble()
-    ? value.toInt().toString()
-    : value.toStringAsFixed(1);
-String dateText(DateTime date) =>
-    '${date.day.toString().padLeft(2, '0')} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.month - 1]} ${date.year}';
-String timeText(DateTime date) =>
-    '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
 
 class Eyebrow extends StatelessWidget {
   const Eyebrow(this.text, {super.key});
@@ -146,7 +134,6 @@ class _NumericWheelState extends State<NumericWheel> {
               child: Text(
                 widget.valueLabel(index),
                 style: const TextStyle(
-                  fontFamily: 'Roboto',
                   color: Colors.white,
                   fontSize: 38,
                   fontWeight: FontWeight.w700,
@@ -171,9 +158,10 @@ class ErrorBanner extends StatelessWidget {
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.all(12),
-          child: Text(
-            message!,
-            style: const TextStyle(color: Color(0xffFFB4AB)),
-          ),
+          child: Text(switch (message) {
+            'loadError' => context.l10n.loadError,
+            'saveError' => context.l10n.saveError,
+            _ => message!,
+          }, style: const TextStyle(color: Color(0xffFFB4AB))),
         );
 }

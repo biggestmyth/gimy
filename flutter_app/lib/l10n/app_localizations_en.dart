@@ -1,0 +1,569 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Gimy';
+
+  @override
+  String get brandName => 'gimy';
+
+  @override
+  String get creatorCredit => 'A.H and M.S';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get home => 'Home';
+
+  @override
+  String get history => 'History';
+
+  @override
+  String get insights => 'Insights';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get loadError => 'Could not open your local data. Please retry.';
+
+  @override
+  String get saveError =>
+      'Could not save. Your last saved progress is safe. Please retry.';
+
+  @override
+  String get chooseWorkout => 'Choose a workout';
+
+  @override
+  String get chooseWorkoutHint => 'This session won’t change your rotation.';
+
+  @override
+  String exerciseCount(String count) {
+    return '$count exercises';
+  }
+
+  @override
+  String sessionCount(String count) {
+    return '$count sessions';
+  }
+
+  @override
+  String get nextWorkout => 'NEXT WORKOUT';
+
+  @override
+  String get readyToSave => 'READY TO SAVE';
+
+  @override
+  String get workoutInProgress => 'WORKOUT IN PROGRESS';
+
+  @override
+  String workoutExerciseSetCount(String exercises, String sets) {
+    return '$exercises exercises · $sets sets';
+  }
+
+  @override
+  String setsRecorded(String count) {
+    return '$count sets recorded · saved on this device';
+  }
+
+  @override
+  String get reviewAndSaveWorkout => 'Review & save workout';
+
+  @override
+  String get resumeWorkout => 'Resume workout';
+
+  @override
+  String get startWorkout => 'Start workout';
+
+  @override
+  String get skipWorkout => 'Skip workout';
+
+  @override
+  String get chooseAnother => 'Choose another';
+
+  @override
+  String get yourRoutineYourPace => 'YOUR ROUTINE, YOUR PACE';
+
+  @override
+  String get bringRoutine => 'Bring your workout\nroutine into Gimy';
+
+  @override
+  String get workoutsInRoutine => 'WORKOUTS IN YOUR ROUTINE';
+
+  @override
+  String get setupRoutine => 'Set up my routine';
+
+  @override
+  String workoutProgress(String current, String total) {
+    return 'Workout $current of $total';
+  }
+
+  @override
+  String get finishSetup => 'Finish setup';
+
+  @override
+  String get saveNextWorkout => 'Save & next workout';
+
+  @override
+  String get addExercise => 'Add exercise';
+
+  @override
+  String get editExercise => 'Edit exercise';
+
+  @override
+  String get exerciseName => 'Exercise name';
+
+  @override
+  String get enterExerciseName => 'Enter an exercise name.';
+
+  @override
+  String get defaultSets => 'Default sets';
+
+  @override
+  String get defaultReps => 'Default reps';
+
+  @override
+  String get defaultWeightKg => 'Default weight (kg)';
+
+  @override
+  String get weightRangeHint => '0–500 kg, in 0.5 kg steps';
+
+  @override
+  String integerRangeError(String min, String max) {
+    return 'Enter $min–$max.';
+  }
+
+  @override
+  String get weightRangeError => 'Use 0–500 kg, in 0.5 kg steps.';
+
+  @override
+  String get setOptions => 'Set Options';
+
+  @override
+  String get addToSuperset => 'Add to Superset';
+
+  @override
+  String get supersetGroup => 'Superset group';
+
+  @override
+  String get createNewSuperset => 'Create new superset';
+
+  @override
+  String get currentSuperset => 'Current superset';
+
+  @override
+  String get dropSet => 'Drop Set';
+
+  @override
+  String get numberOfDrops => 'Number of drops';
+
+  @override
+  String get dropCountHint => '1 initial stage + drops (up to 10)';
+
+  @override
+  String get pyramidWeight => 'Pyramid Weight';
+
+  @override
+  String get pyramidHint => 'Different weight and reps for each set';
+
+  @override
+  String get reusedStageDefaults =>
+      'These stage defaults are reused for every set.';
+
+  @override
+  String setDefaults(String number) {
+    return 'Set $number defaults';
+  }
+
+  @override
+  String get stageDefaults => 'Stage defaults';
+
+  @override
+  String get initialStage => 'Initial stage';
+
+  @override
+  String dropNumber(String number) {
+    return 'Drop $number';
+  }
+
+  @override
+  String get weightKg => 'Weight (kg)';
+
+  @override
+  String get reps => 'Reps';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get saveExercise => 'Save exercise';
+
+  @override
+  String get editWorkout => 'Edit workout';
+
+  @override
+  String get saveWorkout => 'Save workout';
+
+  @override
+  String get addAtLeastOneExercise => 'Add at least one exercise.';
+
+  @override
+  String setsRepsWeight(
+    String sets,
+    String reps,
+    String weight,
+    String options,
+  ) {
+    return '$sets sets × $reps reps · $weight kg$options';
+  }
+
+  @override
+  String get dropSetSuffix => ' · Drop set';
+
+  @override
+  String get pyramidSuffix => ' · Pyramid';
+
+  @override
+  String exerciseOptions(String name) {
+    return 'Options for $name';
+  }
+
+  @override
+  String orderedName(String number, String name) {
+    return '$number. $name';
+  }
+
+  @override
+  String get moveUpSuperset => 'Move up in superset';
+
+  @override
+  String get moveDownSuperset => 'Move down in superset';
+
+  @override
+  String get deleteExercise => 'Delete exercise';
+
+  @override
+  String get workoutName => 'Workout name';
+
+  @override
+  String get workoutNameHint => 'e.g. Leg day';
+
+  @override
+  String get enterWorkoutName => 'Enter a workout name.';
+
+  @override
+  String get exercisesDrag => 'EXERCISES · DRAG TO REORDER';
+
+  @override
+  String get addFirstExercise => 'Add your first exercise.';
+
+  @override
+  String supersetNumber(String number) {
+    return 'Superset $number';
+  }
+
+  @override
+  String get supersetRoundHint => 'Exercises run together each round';
+
+  @override
+  String get saving => 'Saving…';
+
+  @override
+  String get newWorkout => 'New workout';
+
+  @override
+  String get trainingProgram => 'Training program';
+
+  @override
+  String get programReorderHint =>
+      'Drag to set your rotation. Tap a workout to edit its exercises.';
+
+  @override
+  String deleteWorkout(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String get addWorkout => 'Add workout';
+
+  @override
+  String get saveProgram => 'Save program';
+
+  @override
+  String get makeItYours => 'MAKE IT YOURS';
+
+  @override
+  String get training => 'TRAINING';
+
+  @override
+  String get finishActiveToEdit => 'Finish your active workout to edit.';
+
+  @override
+  String programSummary(String count) {
+    return '$count workouts · edit names, order & sets';
+  }
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get persian => 'فارسی';
+
+  @override
+  String get recovery => 'RECOVERY';
+
+  @override
+  String get restBetweenSets => 'Rest between sets';
+
+  @override
+  String get restHint => 'A moment to reset after each set.';
+
+  @override
+  String get defaultRestDuration => 'Default rest duration';
+
+  @override
+  String get offlineDescription =>
+      'Your program and sessions stay on this device.\nVersion 2.1.0 · Offline demo';
+
+  @override
+  String get restDuration => 'Rest duration';
+
+  @override
+  String get customDurationSeconds => 'Custom duration (seconds)';
+
+  @override
+  String get durationRangeError => 'Enter 5–3600 seconds.';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get yourTrainingLog => 'YOUR TRAINING LOG';
+
+  @override
+  String get historyEmpty =>
+      'Your first session starts the story.\nCompleted workouts will appear here.';
+
+  @override
+  String historySummary(String date, String time, String minutes, String sets) {
+    return '$date · $time\n$minutes min · $sets sets';
+  }
+
+  @override
+  String get sessionDetails => 'Session details';
+
+  @override
+  String get completedReadOnly => 'COMPLETED · READ ONLY';
+
+  @override
+  String historyDetailSummary(
+    String date,
+    String time,
+    String minutes,
+    String finished,
+  ) {
+    return '$date · $time\n$minutes min · finished $finished';
+  }
+
+  @override
+  String get superset => 'SUPERSET';
+
+  @override
+  String get remainingExerciseSkipped => 'Remaining exercise skipped';
+
+  @override
+  String setNumber(String number) {
+    return 'Set $number';
+  }
+
+  @override
+  String get skipped => 'Skipped';
+
+  @override
+  String stageResult(String weight, String reps) {
+    return '$weight kg × $reps';
+  }
+
+  @override
+  String get progressEmpty =>
+      'Your progress starts here\n\nComplete a few workouts and Gimy will show your training activity and progress.';
+
+  @override
+  String get performance => 'PERFORMANCE';
+
+  @override
+  String get workouts => 'Workouts';
+
+  @override
+  String get thisWeek => 'This week';
+
+  @override
+  String get totalSets => 'Total sets';
+
+  @override
+  String get trainingTime => 'Training time';
+
+  @override
+  String hoursMinutes(String hours, String minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String get recentWorkouts => 'Recent workouts';
+
+  @override
+  String recentWorkoutSummary(String sets, String date) {
+    return '$sets sets · $date';
+  }
+
+  @override
+  String get saveReturnHome => 'Save & return home';
+
+  @override
+  String setProgress(String done, String total) {
+    return '$done / $total sets';
+  }
+
+  @override
+  String supersetRound(String superset, String round) {
+    return 'SUPERSET $superset · ROUND $round';
+  }
+
+  @override
+  String get set => 'SET';
+
+  @override
+  String fraction(String current, String total) {
+    return '$current / $total';
+  }
+
+  @override
+  String stageOf(String current, String total) {
+    return 'Stage $current of $total';
+  }
+
+  @override
+  String get exerciseSkipped => 'Exercise skipped';
+
+  @override
+  String get takeABreath => 'TAKE A BREATH';
+
+  @override
+  String get nextSetReady => 'Your next set is ready when you are.';
+
+  @override
+  String get addThirtySeconds => '+30 sec';
+
+  @override
+  String get skipRest => 'Skip rest';
+
+  @override
+  String get sessionSummary => 'Session summary';
+
+  @override
+  String get returnHome => 'Return home';
+
+  @override
+  String get workoutComplete => 'Workout\ncomplete.';
+
+  @override
+  String get duration => 'Duration';
+
+  @override
+  String get completedExercises => 'Completed exercises';
+
+  @override
+  String get completedSets => 'Completed sets';
+
+  @override
+  String get skippedSets => 'Skipped sets';
+
+  @override
+  String get skippedExercises => 'Skipped exercises';
+
+  @override
+  String get finishAndSave => 'Finish & save';
+
+  @override
+  String get weight => 'WEIGHT';
+
+  @override
+  String get kilogramsShort => 'kg';
+
+  @override
+  String get repsLabel => 'REPS';
+
+  @override
+  String get repetitions => 'repetitions';
+
+  @override
+  String get completeStage => 'Complete Stage';
+
+  @override
+  String get completeSet => 'Complete set';
+
+  @override
+  String get skipStage => 'Skip stage';
+
+  @override
+  String get skipSet => 'Skip set';
+
+  @override
+  String get skipHintStage => 'Tap to skip stage · hold to skip exercise';
+
+  @override
+  String get skipHintSet => 'Tap to skip set · hold to skip exercise';
+
+  @override
+  String holdToSkipExercise(String label) {
+    return '$label. Hold to skip exercise.';
+  }
+
+  @override
+  String get jalaliMonth1 => 'Farvardin';
+
+  @override
+  String get jalaliMonth2 => 'Ordibehesht';
+
+  @override
+  String get jalaliMonth3 => 'Khordad';
+
+  @override
+  String get jalaliMonth4 => 'Tir';
+
+  @override
+  String get jalaliMonth5 => 'Mordad';
+
+  @override
+  String get jalaliMonth6 => 'Shahrivar';
+
+  @override
+  String get jalaliMonth7 => 'Mehr';
+
+  @override
+  String get jalaliMonth8 => 'Aban';
+
+  @override
+  String get jalaliMonth9 => 'Azar';
+
+  @override
+  String get jalaliMonth10 => 'Dey';
+
+  @override
+  String get jalaliMonth11 => 'Bahman';
+
+  @override
+  String get jalaliMonth12 => 'Esfand';
+}

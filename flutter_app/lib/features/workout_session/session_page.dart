@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_controller.dart';
+import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
+import '../../l10n/l10n.dart';
 
 class SessionPage extends StatefulWidget {
   const SessionPage({super.key, required this.controller});
@@ -52,7 +54,7 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            tooltip: 'Save & return home',
+            tooltip: context.l10n.saveReturnHome,
             onPressed: controller.busy ? null : () => Navigator.pop(context),
             icon: const Icon(Icons.close),
           ),
@@ -62,10 +64,17 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
           ),
           actions: [
             Padding(
-              padding: const EdgeInsets.only(right: 24),
+              padding: const EdgeInsetsDirectional.only(end: 24),
               child: Center(
                 child: Text(
-                  '${session.completedSets + session.skippedSets} / ${session.exercises.fold(0, (n, e) => n + e.exercise.sets)} sets',
+                  context.l10n.setProgress(
+                    context.numbers.integer(
+                      session.completedSets + session.skippedSets,
+                    ),
+                    context.numbers.integer(
+                      session.exercises.fold(0, (n, e) => n + e.exercise.sets),
+                    ),
+                  ),
                   style: const TextStyle(color: subdued, fontSize: 12),
                 ),
               ),
@@ -74,15 +83,18 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
         ),
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (session.inSuperset)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsetsDirectional.only(bottom: 8),
                     child: Eyebrow(
-                      'SUPERSET ${session.supersetNumber} · ROUND ${session.setNumber}',
+                      context.l10n.supersetRound(
+                        context.numbers.integer(session.supersetNumber),
+                        context.numbers.integer(session.setNumber),
+                      ),
                     ),
                   ),
                 Row(
@@ -113,10 +125,13 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                       ),
                       child: Column(
                         children: [
-                          const Eyebrow('SET'),
+                          Eyebrow(context.l10n.set),
                           const SizedBox(height: 4),
                           Text(
-                            '${session.setNumber} / ${exercise.sets}',
+                            context.l10n.fraction(
+                              context.numbers.integer(session.setNumber),
+                              context.numbers.integer(exercise.sets),
+                            ),
                             key: const Key('current-set'),
                             style: const TextStyle(
                               color: accent,
@@ -131,9 +146,12 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                 ),
                 if (exercise.dropSetEnabled)
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsetsDirectional.only(top: 8),
                     child: Text(
-                      'Stage ${session.stageNumber} of ${session.stageCount}',
+                      context.l10n.stageOf(
+                        context.numbers.integer(session.stageNumber),
+                        context.numbers.integer(session.stageCount),
+                      ),
                       key: const Key('current-stage'),
                       style: const TextStyle(color: subdued),
                     ),
@@ -161,9 +179,9 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                             );
                             if (wholeExercise && success && context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Exercise skipped'),
-                                  duration: Duration(seconds: 1),
+                                SnackBar(
+                                  content: Text(context.l10n.exerciseSkipped),
+                                  duration: const Duration(seconds: 1),
                                 ),
                               );
                             }
@@ -196,10 +214,10 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
           children: [
             Column(
               children: [
-                const Eyebrow('TAKE A BREATH'),
+                Eyebrow(context.l10n.takeABreath),
                 const SizedBox(height: 22),
                 Text(
-                  clockText(seconds),
+                  context.numbers.clock(seconds),
                   key: const Key('rest-time'),
                   style: const TextStyle(
                     fontSize: 76,
@@ -209,27 +227,27 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Your next set is ready when you are.',
-                  style: TextStyle(color: subdued),
+                Text(
+                  context.l10n.nextSetReady,
+                  style: const TextStyle(color: subdued),
                 ),
                 const SizedBox(height: 32),
                 TextButton(
                   onPressed: widget.controller.busy
                       ? null
                       : widget.controller.addRest,
-                  child: const Text('+30 sec'),
+                  child: Text(context.l10n.addThirtySeconds),
                 ),
                 const SizedBox(height: 12),
               ],
             ),
             Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsetsDirectional.only(bottom: 16),
               child: FilledButton(
                 onPressed: widget.controller.busy
                     ? null
                     : widget.controller.skipRest,
-                child: const Text('Skip rest'),
+                child: Text(context.l10n.skipRest),
               ),
             ),
           ],
@@ -240,9 +258,9 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
 
   Widget _summary(BuildContext context, WorkoutSession session) => Scaffold(
     appBar: AppBar(
-      title: const Text('Session summary'),
+      title: Text(context.l10n.sessionSummary),
       leading: IconButton(
-        tooltip: 'Return home',
+        tooltip: context.l10n.returnHome,
         onPressed: widget.controller.busy ? null : () => Navigator.pop(context),
         icon: const Icon(Icons.close),
       ),
@@ -268,9 +286,9 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                         color: accent,
                       ),
                       const SizedBox(height: 28),
-                      const Text(
-                        'Workout\ncomplete.',
-                        style: TextStyle(
+                      Text(
+                        context.l10n.workoutComplete,
+                        style: const TextStyle(
                           fontSize: 48,
                           height: 1.05,
                           letterSpacing: -2,
@@ -284,18 +302,27 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 36),
                       _stat(
-                        'Duration',
-                        clockText(
+                        context.l10n.duration,
+                        context.numbers.clock(
                           session.duration(widget.controller.now()).inSeconds,
                         ),
                       ),
                       _stat(
-                        'Completed exercises',
-                        '${session.completedExercises}',
+                        context.l10n.completedExercises,
+                        context.numbers.integer(session.completedExercises),
                       ),
-                      _stat('Completed sets', '${session.completedSets}'),
-                      _stat('Skipped sets', '${session.skippedSets}'),
-                      _stat('Skipped exercises', '${session.skippedExercises}'),
+                      _stat(
+                        context.l10n.completedSets,
+                        context.numbers.integer(session.completedSets),
+                      ),
+                      _stat(
+                        context.l10n.skippedSets,
+                        context.numbers.integer(session.skippedSets),
+                      ),
+                      _stat(
+                        context.l10n.skippedExercises,
+                        context.numbers.integer(session.skippedExercises),
+                      ),
                     ],
                   ),
                   Column(
@@ -313,7 +340,9 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                                 }
                               },
                         child: Text(
-                          widget.controller.busy ? 'Saving…' : 'Finish & save',
+                          widget.controller.busy
+                              ? context.l10n.saving
+                              : context.l10n.finishAndSave,
                         ),
                       ),
                     ],
@@ -377,11 +406,12 @@ class _SetInputState extends State<SetInput> {
                 Expanded(
                   child: NumericWheel(
                     key: const Key('weight-wheel'),
-                    label: 'WEIGHT',
-                    suffix: 'kg',
+                    label: context.l10n.weight,
+                    suffix: context.l10n.kilogramsShort,
                     initialIndex: (widget.initialWeight * 2).round(),
                     count: 1001,
-                    valueLabel: (i) => (i / 2).toStringAsFixed(1),
+                    valueLabel: (i) =>
+                        context.numbers.decimal(i / 2, fixedOne: true),
                     onChanged: (i) => weight = i / 2,
                   ),
                 ),
@@ -389,11 +419,11 @@ class _SetInputState extends State<SetInput> {
                 Expanded(
                   child: NumericWheel(
                     key: const Key('reps-wheel'),
-                    label: 'REPS',
-                    suffix: 'repetitions',
+                    label: context.l10n.repsLabel,
+                    suffix: context.l10n.repetitions,
                     initialIndex: widget.initialReps - 1,
                     count: 100,
-                    valueLabel: (i) => '${i + 1}',
+                    valueLabel: (i) => context.numbers.integer(i + 1),
                     onChanged: (i) => reps = i + 1,
                   ),
                 ),
@@ -411,18 +441,26 @@ class _SetInputState extends State<SetInput> {
                 HapticFeedback.lightImpact();
                 widget.onComplete(weight, reps);
               },
-        child: Text(widget.isDropStage ? 'Complete Stage' : 'Complete set'),
+        child: Text(
+          widget.isDropStage
+              ? context.l10n.completeStage
+              : context.l10n.completeSet,
+        ),
       ),
       const SizedBox(height: 12),
       HoldSkip(
-        label: widget.isDropStage ? 'Skip stage' : 'Skip set',
+        label: widget.isDropStage
+            ? context.l10n.skipStage
+            : context.l10n.skipSet,
         enabled: widget.enabled,
         onTap: () => widget.onSkip(weight, reps, false),
         onHold: () => widget.onSkip(weight, reps, true),
       ),
       const SizedBox(height: 4),
       Text(
-        'Tap to skip ${widget.isDropStage ? 'stage' : 'set'} · hold to skip exercise',
+        widget.isDropStage
+            ? context.l10n.skipHintStage
+            : context.l10n.skipHintSet,
         style: const TextStyle(fontSize: 11, color: subdued),
       ),
     ],
@@ -435,7 +473,7 @@ class HoldSkip extends StatefulWidget {
     required this.enabled,
     required this.onTap,
     required this.onHold,
-    this.label = 'Skip set',
+    required this.label,
   });
   final bool enabled;
   final VoidCallback onTap;
@@ -475,7 +513,7 @@ class _HoldSkipState extends State<HoldSkip>
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '${widget.label}. Hold to skip exercise.',
+    label: context.l10n.holdToSkipExercise(widget.label),
     button: true,
     onTap: widget.enabled ? widget.onTap : null,
     child: Listener(
@@ -508,11 +546,12 @@ class _HoldSkipState extends State<HoldSkip>
                 FractionallySizedBox(
                   widthFactor: animation.value,
                   heightFactor: 1,
+                  alignment: AlignmentDirectional.centerStart,
                   child: ColoredBox(color: accent.withValues(alpha: .25)),
                 ),
                 Center(
                   child: Text(
-                    fired ? 'Exercise skipped' : widget.label,
+                    fired ? context.l10n.exerciseSkipped : widget.label,
                     style: TextStyle(
                       color: widget.enabled ? Colors.white : subdued,
                     ),
