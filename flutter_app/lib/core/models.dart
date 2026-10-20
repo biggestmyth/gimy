@@ -1,0 +1,493 @@
+import 'package:uuid/uuid.dart';
+
+String newId() => const Uuid().v4();
+
+class StageTemplate {
+  const StageTemplate({required this.weight, required this.reps});
+  final double weight;
+  final int reps;
+  bool get valid =>
+      weight.isFinite &&
+      weight >= 0 &&
+      weight <= 500 &&
+      (weight * 2 - (weight * 2).round()).abs() < .001 &&
+      reps >= 1 &&
+      reps <= 100;
+  Map<String, dynamic> toJson() => {'weight': weight, 'reps': reps};
+  factory StageTemplate.fromJson(Map<String, dynamic> j) => StageTemplate(
+    weight: (j['weight'] as num).toDouble(),
+    reps: j['reps'] as int,
+  );
+}
+
+class SetTemplate {
+  const SetTemplate({required this.number, required this.stages});
+  final int number;
+  final List<StageTemplate> stages;
+  bool get valid =>
+      number >= 1 && stages.isNotEmpty && stages.every((s) => s.valid);
+  Map<String, dynamic> toJson() => {
+    'number': number,
+    'stages': stages.map((s) => s.toJson()).toList(),
+  };
+  factory SetTemplate.fromJson(Map<String, dynamic> j) => SetTemplate(
+    number: j['number'] as int,
+    stages: (j['stages'] as List)
+        .map((s) => StageTemplate.fromJson(Map<String, dynamic>.from(s as Map)))
+        .toList(),
+  );
+}
+
+class ProgramExercise {
+  const ProgramExercise({
+    required this.id,
+    required this.name,
+    required this.sets,
+    required this.reps,
+    required this.weight,
+    this.supersetGroupId,
+    this.dropSetEnabled = false,
+    this.dropCount = 0,
+    this.pyramidEnabled = false,
+    this.setTemplates = const [],
+  });
+  final String id;
+  final String name;
+  final int sets;
+  final int reps;
+  final double weight;
+  final String? supersetGroupId;
+  final bool dropSetEnabled;
+  final int dropCount;
+  final bool pyramidEnabled;
+  final List<SetTemplate> setTemplates;
+  List<SetTemplate> get normalizedTemplates => List.unmodifiable(
+    List.generate(sets, (i) {
+      final existing = setTemplates.where((s) => s.number == i + 1).firstOrNull;
+      if (dropSetEnabled || pyramidEnabled) {
+        final source = pyramidEnabled ? existing : setTemplates.firstOrNull;
+        if (source != null && source.stages.isNotEmpty) {
+          return SetTemplate(
+            number: i + 1,
+            stages: dropSetEnabled ? source.stages : [source.stages.first],
+          );
+        }
+      }
+      final stages = dropSetEnabled
+          ? List.generate(
+              dropCount + 1,
+              (_) => StageTemplate(weight: weight, reps: reps),
+            )
+          : [StageTemplate(weight: weight, reps: reps)];
+      return SetTemplate(number: i + 1, stages: stages);
+    }),
+  );
+  int stageCountForSet(int number) =>
+      normalizedTemplates[number.clamp(1, sets) - 1].stages.length;
+  StageTemplate templateFor(int setNumber, int stageNumber) {
+    final template = normalizedTemplates[setNumber.clamp(1, sets) - 1];
+    return template.stages[stageNumber.clamp(1, template.stages.length) - 1];
+  }
+
+  bool get valid =>
+      name.trim().isNotEmpty &&
+      sets >= 1 &&
+      sets <= 30 &&
+      reps >= 1 &&
+      reps <= 100 &&
+      weight.isFinite &&
+      weight >= 0 &&
+      weight <= 500 &&
+      (weight * 2 - (weight * 2).round()).abs() < .001 &&
+      dropCount >= 0 &&
+      setTemplates.every((s) => s.valid && s.number <= sets) &&
+      setTemplates.map((s) => s.number).toSet().length == setTemplates.length &&
+      normalizedTemplates.every((s) => s.valid);
+  ProgramExercise copyWith({
+    String? name,
+    int? sets,
+    int? reps,
+    double? weight,
+    String? supersetGroupId,
+    bool clearSuperset = false,
+    bool? dropSetEnabled,
+    int? dropCount,
+    bool? pyramidEnabled,
+    List<SetTemplate>? setTemplates,
+  }) => ProgramExercise(
+    id: id,
+    name: name ?? this.name,
+    sets: sets ?? this.sets,
+    reps: reps ?? this.reps,
+    weight: weight ?? this.weight,
+    supersetGroupId: clearSuperset
+        ? null
+        : supersetGroupId ?? this.supersetGroupId,
+    dropSetEnabled: dropSetEnabled ?? this.dropSetEnabled,
+    dropCount: dropCount ?? this.dropCount,
+    pyramidEnabled: pyramidEnabled ?? this.pyramidEnabled,
+    setTemplates: setTemplates ?? this.setTemplates,
+  );
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'sets': sets,
+    'reps': reps,
+    'weight': weight,
+    'supersetGroupId': supersetGroupId,
+    'dropSetEnabled': dropSetEnabled,
+    'dropCount': dropCount,
+    'pyramidEnabled': pyramidEnabled,
+    'setTemplates': setTemplates.map((s) => s.toJson()).toList(),
+  };
+  factory ProgramExercise.fromJson(Map<String, dynamic> j) => ProgramExercise(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    sets: j['sets'] as int,
+    reps: j['reps'] as int,
+    weight: (j['weight'] as num).toDouble(),
+    supersetGroupId: j['supersetGroupId'] as String?,
+    dropSetEnabled: j['dropSetEnabled'] as bool? ?? false,
+    dropCount: j['dropCount'] as int? ?? 0,
+    pyramidEnabled: j['pyramidEnabled'] as bool? ?? false,
+    setTemplates: (j['setTemplates'] as List? ?? const [])
+        .map((s) => SetTemplate.fromJson(Map<String, dynamic>.from(s as Map)))
+        .toList(),
+  );
+}
+
+class Workout {
+  const Workout({
+    required this.id,
+    required this.name,
+    required this.exercises,
+  });
+  final String id;
+  final String name;
+  final List<ProgramExercise> exercises;
+  bool get groupsContiguous {
+    final closed = <String>{};
+    String? previous;
+    for (final e in exercises) {
+      final group = e.supersetGroupId;
+      if (group != previous) {
+        if (previous != null) closed.add(previous);
+        if (group != null && closed.contains(group)) return false;
+      }
+      previous = group;
+    }
+    return true;
+  }
+
+  bool get valid =>
+      groupsContiguous &&
+      name.trim().isNotEmpty &&
+      exercises.isNotEmpty &&
+      exercises.every((e) => e.valid) &&
+      exercises.map((e) => e.id).toSet().length == exercises.length;
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'exercises': exercises.map((e) => e.toJson()).toList(),
+  };
+  factory Workout.fromJson(Map<String, dynamic> j) => Workout(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    exercises: (j['exercises'] as List)
+        .map(
+          (e) => ProgramExercise.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList(),
+  );
+}
+
+class AppSettings {
+  const AppSettings({
+    this.restEnabled = true,
+    this.restSeconds = 90,
+    this.nextWorkoutIndex = 0,
+    this.languageCode = 'en',
+    this.seenTips = const {},
+  });
+  final bool restEnabled;
+  final int restSeconds;
+  final int nextWorkoutIndex;
+  final String languageCode;
+  final Set<String> seenTips;
+  Map<String, dynamic> toJson() => {
+    'languageCode': languageCode,
+    'seenTips': seenTips.toList(),
+  };
+  AppSettings copyWith({
+    bool? restEnabled,
+    int? restSeconds,
+    int? nextWorkoutIndex,
+    String? languageCode,
+    Set<String>? seenTips,
+  }) => AppSettings(
+    restEnabled: restEnabled ?? this.restEnabled,
+    restSeconds: restSeconds ?? this.restSeconds,
+    nextWorkoutIndex: nextWorkoutIndex ?? this.nextWorkoutIndex,
+    languageCode: languageCode ?? this.languageCode,
+    seenTips: seenTips ?? this.seenTips,
+  );
+}
+
+class StageLog {
+  const StageLog({
+    required this.number,
+    required this.weight,
+    required this.reps,
+    required this.skipped,
+    required this.completedAt,
+  });
+  final int number;
+  final double weight;
+  final int reps;
+  final bool skipped;
+  final DateTime completedAt;
+  Map<String, dynamic> toJson() => {
+    'number': number,
+    'weight': weight,
+    'reps': reps,
+    'skipped': skipped,
+    'completedAt': completedAt.toIso8601String(),
+  };
+  factory StageLog.fromJson(Map<String, dynamic> j) => StageLog(
+    number: j['number'] as int,
+    weight: (j['weight'] as num).toDouble(),
+    reps: j['reps'] as int,
+    skipped: j['skipped'] as bool,
+    completedAt: DateTime.parse(j['completedAt'] as String),
+  );
+}
+
+class SetLog {
+  const SetLog({
+    required this.number,
+    required this.weight,
+    required this.reps,
+    required this.skipped,
+    required this.completedAt,
+    this.stages = const [],
+  });
+  final int number;
+  final double weight;
+  final int reps;
+  final bool skipped;
+  final DateTime completedAt;
+  final List<StageLog> stages;
+  List<StageLog> get effectiveStages => stages.isEmpty
+      ? [
+          StageLog(
+            number: 1,
+            weight: weight,
+            reps: reps,
+            skipped: skipped,
+            completedAt: completedAt,
+          ),
+        ]
+      : stages;
+  Map<String, dynamic> toJson() => {
+    'number': number,
+    'weight': weight,
+    'reps': reps,
+    'skipped': skipped,
+    'completedAt': completedAt.toIso8601String(),
+    'stages': stages.map((s) => s.toJson()).toList(),
+  };
+  factory SetLog.fromJson(Map<String, dynamic> j) => SetLog(
+    number: j['number'] as int,
+    weight: (j['weight'] as num).toDouble(),
+    reps: j['reps'] as int,
+    skipped: j['skipped'] as bool,
+    completedAt: DateTime.parse(j['completedAt'] as String),
+    stages: (j['stages'] as List? ?? const [])
+        .map((s) => StageLog.fromJson(Map<String, dynamic>.from(s as Map)))
+        .toList(),
+  );
+}
+
+class ExerciseLog {
+  const ExerciseLog({
+    required this.exercise,
+    this.skipped = false,
+    this.sets = const [],
+  });
+  final ProgramExercise exercise;
+  final bool skipped;
+  final List<SetLog> sets;
+  Map<String, dynamic> toJson() => {
+    'exercise': exercise.toJson(),
+    'skipped': skipped,
+    'sets': sets.map((s) => s.toJson()).toList(),
+  };
+  factory ExerciseLog.fromJson(Map<String, dynamic> j) => ExerciseLog(
+    exercise: ProgramExercise.fromJson(
+      Map<String, dynamic>.from(j['exercise'] as Map),
+    ),
+    skipped: j['skipped'] as bool,
+    sets: (j['sets'] as List)
+        .map((s) => SetLog.fromJson(Map<String, dynamic>.from(s as Map)))
+        .toList(),
+  );
+}
+
+class WorkoutSession {
+  const WorkoutSession({
+    required this.id,
+    required this.workoutId,
+    required this.workoutName,
+    required this.startedAt,
+    required this.followsRotation,
+    required this.exercises,
+    this.exerciseIndex = 0,
+    this.restUntil,
+    this.finishedAt,
+  });
+  final String id;
+  final String workoutId;
+  final String workoutName;
+  final DateTime startedAt;
+  final bool followsRotation;
+  final List<ExerciseLog> exercises;
+  final int exerciseIndex;
+  final DateTime? restUntil;
+  final DateTime? finishedAt;
+  bool get readyToFinish => exerciseIndex >= exercises.length;
+  ExerciseLog get current => exercises[exerciseIndex];
+  int get setNumber {
+    if (current.sets.isEmpty) return 1;
+    final last = current.sets.last;
+    return last.effectiveStages.length <
+            current.exercise.stageCountForSet(last.number)
+        ? last.number
+        : last.number + 1;
+  }
+
+  int get stageNumber {
+    if (current.sets.isEmpty) return 1;
+    final last = current.sets.last;
+    final expected = current.exercise.stageCountForSet(last.number);
+    return last.effectiveStages.length < expected
+        ? last.effectiveStages.length + 1
+        : 1;
+  }
+
+  int get stageCount => current.exercise.stageCountForSet(setNumber);
+  bool get inSuperset => current.exercise.supersetGroupId != null;
+  String? get supersetGroupId => current.exercise.supersetGroupId;
+  int get completedSets => exercises.fold(
+    0,
+    (n, e) =>
+        n +
+        e.sets
+            .where(
+              (s) =>
+                  s.effectiveStages.length >=
+                      e.exercise.stageCountForSet(s.number) &&
+                  !s.skipped,
+            )
+            .length,
+  );
+  int get skippedSets =>
+      exercises.fold(0, (n, e) => n + e.sets.where((s) => s.skipped).length);
+  int get skippedExercises => exercises.where((e) => e.skipped).length;
+  int get completedExercises => exercises
+      .where((e) => !e.skipped && e.sets.any((s) => !s.skipped))
+      .length;
+  Duration duration(DateTime now) => (finishedAt ?? now).difference(startedAt);
+  int remainingRest(DateTime now) => restUntil == null
+      ? 0
+      : ((restUntil!.difference(now).inMilliseconds / 1000).ceil()).clamp(
+          0,
+          86400,
+        );
+  SetLog? get _previousActual =>
+      current.sets.where((s) => !s.skipped).lastOrNull;
+  bool get _usesTemplates =>
+      current.exercise.pyramidEnabled || current.exercise.dropSetEnabled;
+  double get initialWeight => !_usesTemplates && _previousActual != null
+      ? _previousActual!.weight
+      : current.exercise.templateFor(setNumber, stageNumber).weight;
+  int get initialReps => !_usesTemplates && _previousActual != null
+      ? _previousActual!.reps
+      : current.exercise.templateFor(setNumber, stageNumber).reps;
+  int get totalStages => exercises.fold(
+    0,
+    (n, e) =>
+        n +
+        e.exercise.normalizedTemplates.fold(0, (m, t) => m + t.stages.length),
+  );
+  int get recordedStages => exercises.fold(
+    0,
+    (n, e) => n + e.sets.fold(0, (m, s) => m + s.effectiveStages.length),
+  );
+  int get supersetNumber {
+    final ids = exercises
+        .map((e) => e.exercise.supersetGroupId)
+        .whereType<String>()
+        .toSet()
+        .toList();
+    return ids.indexOf(supersetGroupId ?? '') + 1;
+  }
+
+  WorkoutSession copyWith({
+    List<ExerciseLog>? exercises,
+    int? exerciseIndex,
+    DateTime? restUntil,
+    bool clearRest = false,
+    DateTime? finishedAt,
+  }) => WorkoutSession(
+    id: id,
+    workoutId: workoutId,
+    workoutName: workoutName,
+    startedAt: startedAt,
+    followsRotation: followsRotation,
+    exercises: exercises ?? this.exercises,
+    exerciseIndex: exerciseIndex ?? this.exerciseIndex,
+    restUntil: clearRest ? null : restUntil ?? this.restUntil,
+    finishedAt: finishedAt ?? this.finishedAt,
+  );
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'workoutId': workoutId,
+    'workoutName': workoutName,
+    'startedAt': startedAt.toIso8601String(),
+    'followsRotation': followsRotation,
+    'exercises': exercises.map((e) => e.toJson()).toList(),
+    'exerciseIndex': exerciseIndex,
+    'restUntil': restUntil?.toIso8601String(),
+    'finishedAt': finishedAt?.toIso8601String(),
+  };
+  factory WorkoutSession.fromJson(Map<String, dynamic> j) => WorkoutSession(
+    id: j['id'] as String,
+    workoutId: j['workoutId'] as String,
+    workoutName: j['workoutName'] as String,
+    startedAt: DateTime.parse(j['startedAt'] as String),
+    followsRotation: j['followsRotation'] as bool,
+    exercises: (j['exercises'] as List)
+        .map((e) => ExerciseLog.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+    exerciseIndex: j['exerciseIndex'] as int,
+    restUntil: j['restUntil'] == null
+        ? null
+        : DateTime.parse(j['restUntil'] as String),
+    finishedAt: j['finishedAt'] == null
+        ? null
+        : DateTime.parse(j['finishedAt'] as String),
+  );
+}
+
+class LocalState {
+  const LocalState({
+    this.workouts = const [],
+    this.settings = const AppSettings(),
+    this.draft,
+    this.history = const [],
+  });
+  final List<Workout> workouts;
+  final AppSettings settings;
+  final WorkoutSession? draft;
+  final List<WorkoutSession> history;
+}

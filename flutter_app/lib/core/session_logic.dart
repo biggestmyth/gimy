@@ -1,0 +1,197 @@
+import 'models.dart';
+
+WorkoutSession beginSession(
+  Workout workout, {
+  required bool followsRotation,
+  required DateTime now,
+}) {
+  if (!workout.valid) {
+    throw ArgumentError('Add a name and at least one valid exercise.');
+  }
+  return WorkoutSession(
+    id: newId(),
+    workoutId: workout.id,
+    workoutName: workout.name,
+    startedAt: now,
+    followsRotation: followsRotation,
+    exercises: workout.exercises.map((e) => ExerciseLog(exercise: e)).toList(),
+  );
+}
+
+// A single schedule covers normal sets, superset rounds and nested drop stages.
+// Logged stage numbers are the cursor, so no second mutable round pointer can drift.
+Iterable<({int exercise, int set, int stage})> _schedule(
+  List<ExerciseLog> logs,
+) sync* {
+  var start = 0;
+  while (start < logs.length) {
+    final group = logs[start].exercise.supersetGroupId;
+    var end = start + 1;
+    if (group != null) {
+      while (end < logs.length && logs[end].exercise.supersetGroupId == group) {
+        end++;
+      }
+    }
+    var rounds = 0;
+    for (var i = start; i < end; i++) {
+      if (logs[i].exercise.sets > rounds) rounds = logs[i].exercise.sets;
+    }
+    for (var round = 1; round <= rounds; round++) {
+      for (var i = start; i < end; i++) {
+        final e = logs[i].exercise;
+        if (round > e.sets) continue;
+        for (var stage = 1; stage <= e.stageCountForSet(round); stage++) {
+          yield (exercise: i, set: round, stage: stage);
+        }
+      }
+    }
+    start = end;
+  }
+}
+
+WorkoutSession recordStage(
+  WorkoutSession session, {
+  required double weight,
+  required int reps,
+  required bool skip,
+  required bool skipExercise,
+  required AppSettings settings,
+  required DateTime now,
+}) {
+  if (session.readyToFinish || session.finishedAt != null) {
+    throw StateError('Workout already complete.');
+  }
+  if (!StageTemplate(weight: weight, reps: reps).valid) {
+    throw ArgumentError('Invalid set values.');
+  }
+  final current = session.current;
+  final setNumber = session.setNumber;
+  final stageNumber = session.stageNumber;
+  final expectedStages = current.exercise.stageCountForSet(setNumber);
+  final logs = [...current.sets];
+  final existing = logs.where((s) => s.number == setNumber).firstOrNull;
+  final stages = <StageLog>[
+    ...?existing?.effectiveStages,
+    StageLog(
+      number: stageNumber,
+      weight: weight,
+      reps: reps,
+      skipped: skip || skipExercise,
+      completedAt: now,
+    ),
+  ];
+  SetLog makeSet(int number, List<StageLog> values) => SetLog(
+    number: number,
+    weight: values.first.weight,
+    reps: values.first.reps,
+    skipped: values.every((s) => s.skipped),
+    completedAt: now,
+    stages: List.unmodifiable(values),
+  );
+  if (skipExercise) {
+    for (var n = stageNumber + 1; n <= expectedStages; n++) {
+      final t = current.exercise.templateFor(setNumber, n);
+      stages.add(
+        StageLog(
+          number: n,
+          weight: t.weight,
+          reps: t.reps,
+          skipped: true,
+          completedAt: now,
+        ),
+      );
+    }
+    for (
+      var number = setNumber + 1;
+      number <= current.exercise.sets;
+      number++
+    ) {
+      final templates = current.exercise.normalizedTemplates[number - 1].stages;
+      logs.add(
+        makeSet(number, [
+          for (var i = 0; i < templates.length; i++)
+            StageLog(
+              number: i + 1,
+              weight: templates[i].weight,
+              reps: templates[i].reps,
+              skipped: true,
+              completedAt: now,
+            ),
+        ]),
+      );
+    }
+  }
+  logs.removeWhere((s) => s.number == setNumber);
+  logs.add(makeSet(setNumber, stages));
+  logs.sort((a, b) => a.number.compareTo(b.number));
+  final exercises = [...session.exercises];
+  exercises[session.exerciseIndex] = ExerciseLog(
+    exercise: current.exercise,
+    skipped: current.skipped || skipExercise,
+    sets: List.unmodifiable(logs),
+  );
+  final next = _schedule(exercises).where((action) {
+    final set = exercises[action.exercise].sets
+        .where((s) => s.number == action.set)
+        .firstOrNull;
+    return set == null ||
+        !set.effectiveStages.any((s) => s.number == action.stage);
+  }).firstOrNull;
+  final last = next == null;
+  final setComplete = stages.length >= expectedStages;
+  final sameRound =
+      !last &&
+      current.exercise.supersetGroupId != null &&
+      exercises[next.exercise].exercise.supersetGroupId ==
+          current.exercise.supersetGroupId &&
+      next.set == setNumber;
+  final shouldRest =
+      !last &&
+      setComplete &&
+      !sameRound &&
+      !skipExercise &&
+      (!skip ||
+          current.exercise.dropSetEnabled && stages.any((s) => !s.skipped)) &&
+      settings.restEnabled;
+  return session.copyWith(
+    exercises: List.unmodifiable(exercises),
+    exerciseIndex: next?.exercise ?? exercises.length,
+    clearRest: !shouldRest,
+    restUntil: shouldRest
+        ? now.add(Duration(seconds: settings.restSeconds))
+        : null,
+    finishedAt: last ? now : null,
+  );
+}
+
+WorkoutSession recordSet(
+  WorkoutSession session, {
+  required double weight,
+  required int reps,
+  required bool skip,
+  required bool skipExercise,
+  required AppSettings settings,
+  required DateTime now,
+}) => recordStage(
+  session,
+  weight: weight,
+  reps: reps,
+  skip: skip,
+  skipExercise: skipExercise,
+  settings: settings,
+  now: now,
+);
+
+int reconcileRotation(
+  List<Workout> before,
+  List<Workout> after,
+  int nextIndex,
+) {
+  if (after.isEmpty || before.isEmpty) return 0;
+  for (var offset = 0; offset < before.length; offset++) {
+    final id = before[(nextIndex + offset) % before.length].id;
+    final index = after.indexWhere((w) => w.id == id);
+    if (index >= 0) return index;
+  }
+  return 0;
+}
