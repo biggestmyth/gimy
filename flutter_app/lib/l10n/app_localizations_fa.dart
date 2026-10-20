@@ -321,6 +321,18 @@ class AppLocalizationsFa extends AppLocalizations {
   String get saveProgram => 'ذخیره برنامه';
 
   @override
+  String get discardChangesTitle => 'تغییرات ذخیره نشده‌اند. خارج می‌شوی؟';
+
+  @override
+  String get discardChangesBody => 'اگر خارج شوی، ویرایش‌ها از بین می‌روند.';
+
+  @override
+  String get discard => 'خروج بدون ذخیره';
+
+  @override
+  String get keepEditing => 'ادامه ویرایش';
+
+  @override
   String get makeItYours => 'شخصی‌سازی';
 
   @override

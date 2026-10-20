@@ -322,6 +322,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveProgram => 'Save program';
 
   @override
+  String get discardChangesTitle => 'Discard changes?';
+
+  @override
+  String get discardChangesBody => 'Your unsaved changes will be lost.';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
   String get makeItYours => 'MAKE IT YOURS';
 
   @override
