@@ -138,6 +138,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editExercise => 'Edit exercise';
 
   @override
+  String editField(String field) {
+    return 'Edit $field';
+  }
+
+  @override
   String get exerciseName => 'Exercise name';
 
   @override

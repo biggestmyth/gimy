@@ -19,6 +19,7 @@ ThemeData gimyTheme([Locale locale = const Locale('en')]) => ThemeData(
     onPrimary: canvas,
     surface: panel,
     secondary: accent,
+    outlineVariant: Color(0xff3B4238),
   ),
   appBarTheme: const AppBarTheme(
     backgroundColor: canvas,
@@ -31,6 +32,14 @@ ThemeData gimyTheme([Locale locale = const Locale('en')]) => ThemeData(
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide.none,
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide.none,
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: accent, width: 1.5),
     ),
   ),
   filledButtonTheme: FilledButtonThemeData(

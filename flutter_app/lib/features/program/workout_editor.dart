@@ -233,48 +233,69 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                       itemBuilder: (_, blockIndex) {
                         final block = blocks[blockIndex];
                         final grouped = block.first.supersetGroupId != null;
-                        return Card(
+                        return Padding(
                           key: ValueKey(
                             block.first.supersetGroupId ?? block.first.id,
                           ),
-                          child: Column(
-                            children: [
-                              if (grouped)
-                                ListTile(
-                                  leading: ReorderableDragStartListener(
-                                    index: blockIndex,
-                                    child: const Icon(Icons.drag_indicator),
-                                  ),
-                                  title: Text(
-                                    context.l10n.supersetNumber(
-                                      context.numbers.integer(
-                                        blocks
-                                            .take(blockIndex + 1)
-                                            .where(
-                                              (b) =>
-                                                  b.first.supersetGroupId !=
-                                                  null,
-                                            )
-                                            .length,
+                          padding: const EdgeInsetsDirectional.only(bottom: 12),
+                          child: Card(
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              side: BorderSide(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                              ),
+                            ),
+                            child: Column(
+                              children: [
+                                if (grouped)
+                                  ListTile(
+                                    leading: ReorderableDragStartListener(
+                                      index: blockIndex,
+                                      child: const Icon(Icons.drag_indicator),
+                                    ),
+                                    title: Text(
+                                      context.l10n.supersetNumber(
+                                        context.numbers.integer(
+                                          blocks
+                                              .take(blockIndex + 1)
+                                              .where(
+                                                (b) =>
+                                                    b.first.supersetGroupId !=
+                                                    null,
+                                              )
+                                              .length,
+                                        ),
                                       ),
                                     ),
+                                    subtitle: Text(
+                                      context.l10n.supersetRoundHint,
+                                    ),
                                   ),
-                                  subtitle: Text(
-                                    context.l10n.supersetRoundHint,
+                                for (
+                                  var member = 0;
+                                  member < block.length;
+                                  member++
+                                ) ...[
+                                  if (member > 0 || grouped)
+                                    Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                    ),
+                                  exerciseTile(
+                                    block[member],
+                                    blockIndex,
+                                    member,
+                                    grouped,
                                   ),
-                                ),
-                              for (
-                                var member = 0;
-                                member < block.length;
-                                member++
-                              )
-                                exerciseTile(
-                                  block[member],
-                                  blockIndex,
-                                  member,
-                                  grouped,
-                                ),
-                            ],
+                                ],
+                              ],
+                            ),
                           ),
                         );
                       },

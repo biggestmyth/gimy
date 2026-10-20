@@ -326,6 +326,12 @@ abstract class AppLocalizations {
   /// **'Edit exercise'**
   String get editExercise;
 
+  /// No description provided for @editField.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {field}'**
+  String editField(String field);
+
   /// No description provided for @exerciseName.
   ///
   /// In en, this message translates to:

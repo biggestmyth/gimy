@@ -38,6 +38,7 @@
   "saveNextWorkout": "ذخیره و تمرین بعدی",
   "addExercise": "افزودن حرکت",
   "editExercise": "ویرایش حرکت",
+  "editField": "ویرایش {field}",
   "exerciseName": "نام حرکت",
   "enterExerciseName": "نام حرکت را وارد کن.",
   "defaultSets": "تعداد ست پیش‌فرض",

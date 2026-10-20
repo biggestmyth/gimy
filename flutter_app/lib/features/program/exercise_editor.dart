@@ -32,6 +32,10 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
   late String group = widget.initial?.supersetGroupId ?? '__new__';
   final newGroupId = newId();
   final formKey = GlobalKey<FormState>();
+  final nameFocus = FocusNode();
+  final setsFocus = FocusNode();
+  final repsFocus = FocusNode();
+  final weightFocus = FocusNode();
   final stageFields =
       <String, ({TextEditingController weight, TextEditingController reps})>{};
   bool localizedInitialValues = false;
@@ -86,8 +90,25 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
     ]) {
       c.dispose();
     }
+    for (final node in [nameFocus, setsFocus, repsFocus, weightFocus]) {
+      node.dispose();
+    }
     super.dispose();
   }
+
+  InputDecoration editableDecoration(
+    String label,
+    FocusNode focusNode, {
+    String? helperText,
+  }) => InputDecoration(
+    labelText: label,
+    helperText: helperText,
+    suffixIcon: IconButton(
+      tooltip: context.l10n.editField(label),
+      onPressed: focusNode.requestFocus,
+      icon: const Icon(Icons.edit_outlined, size: 20),
+    ),
+  );
 
   String? integer(String? v, int min, int max) {
     final n = NumberFormatter.parseInt(v ?? '');
@@ -165,35 +186,49 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
           children: [
             TextFormField(
               controller: name,
+              focusNode: nameFocus,
               maxLength: 100,
-              decoration: InputDecoration(labelText: context.l10n.exerciseName),
+              decoration: editableDecoration(
+                context.l10n.exerciseName,
+                nameFocus,
+              ),
               validator: (v) => v == null || v.trim().isEmpty
                   ? context.l10n.enterExerciseName
                   : null,
             ),
-            const SizedBox(height: 12),
+            const _FieldDivider(key: Key('exercise-name-divider')),
             TextFormField(
               controller: sets,
+              focusNode: setsFocus,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: context.l10n.defaultSets),
+              decoration: editableDecoration(
+                context.l10n.defaultSets,
+                setsFocus,
+              ),
               validator: (v) => integer(v, 1, 30),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 12),
+            const _FieldDivider(key: Key('default-sets-divider')),
             TextFormField(
               controller: reps,
+              focusNode: repsFocus,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: context.l10n.defaultReps),
+              decoration: editableDecoration(
+                context.l10n.defaultReps,
+                repsFocus,
+              ),
               validator: (v) => integer(v, 1, 100),
             ),
-            const SizedBox(height: 12),
+            const _FieldDivider(key: Key('default-reps-divider')),
             TextFormField(
               controller: weight,
+              focusNode: weightFocus,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: InputDecoration(
-                labelText: context.l10n.defaultWeightKg,
+              decoration: editableDecoration(
+                context.l10n.defaultWeightKg,
+                weightFocus,
                 helperText: context.l10n.weightRangeHint,
               ),
               validator: validWeight,
@@ -355,5 +390,19 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
       ),
       FilledButton(onPressed: save, child: Text(context.l10n.saveExercise)),
     ],
+  );
+}
+
+class _FieldDivider extends StatelessWidget {
+  const _FieldDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Divider(
+      height: 1,
+      thickness: 1,
+      color: Theme.of(context).colorScheme.outlineVariant,
+    ),
   );
 }

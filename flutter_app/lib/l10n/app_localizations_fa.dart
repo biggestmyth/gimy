@@ -137,6 +137,11 @@ class AppLocalizationsFa extends AppLocalizations {
   String get editExercise => 'ویرایش حرکت';
 
   @override
+  String editField(String field) {
+    return 'ویرایش $field';
+  }
+
+  @override
   String get exerciseName => 'نام حرکت';
 
   @override

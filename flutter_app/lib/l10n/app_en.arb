@@ -43,6 +43,8 @@
   "saveNextWorkout": "Save & next workout",
   "addExercise": "Add exercise",
   "editExercise": "Edit exercise",
+  "editField": "Edit {field}",
+  "@editField": {"placeholders": {"field": {"type": "String"}}},
   "exerciseName": "Exercise name",
   "enterExerciseName": "Enter an exercise name.",
   "defaultSets": "Default sets",
