@@ -55,9 +55,22 @@ ThemeData gimyTheme([Locale locale = const Locale('en')]) => ThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
   ),
-  navigationBarTheme: const NavigationBarThemeData(
+  navigationBarTheme: NavigationBarThemeData(
     backgroundColor: canvas,
-    indicatorColor: panel,
+    indicatorColor: accent.withValues(alpha: .12),
+    iconTheme: WidgetStateProperty.resolveWith(
+      (states) => IconThemeData(
+        color: states.contains(WidgetState.selected) ? accent : subdued,
+      ),
+    ),
+    labelTextStyle: WidgetStateProperty.resolveWith(
+      (states) => TextStyle(
+        color: states.contains(WidgetState.selected) ? accent : subdued,
+        fontWeight: states.contains(WidgetState.selected)
+            ? FontWeight.w700
+            : FontWeight.w500,
+      ),
+    ),
   ),
 );
 
