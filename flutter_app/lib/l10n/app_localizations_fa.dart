@@ -375,10 +375,22 @@ class AppLocalizationsFa extends AppLocalizations {
   String get restDuration => 'زمان استراحت';
 
   @override
+  String get customDuration => 'زمان دلخواه';
+
+  @override
+  String get minutes => 'دقیقه';
+
+  @override
+  String get seconds => 'ثانیه';
+
+  @override
+  String get timeSeparator => ':';
+
+  @override
   String get customDurationSeconds => 'زمان دلخواه (ثانیه)';
 
   @override
-  String get durationRangeError => 'زمانی بین ۵ تا ۳۶۰۰ ثانیه وارد کن.';
+  String get durationRangeError => 'زمانی بین ۰۰:۰۵ تا ۱۰:۰۰ انتخاب کن.';
 
   @override
   String get save => 'ذخیره';

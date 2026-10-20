@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'models.dart';
 import 'session_logic.dart';
 import 'storage.dart';
+import '../features/settings/rest_duration.dart';
 
 class GimyController extends ChangeNotifier {
   GimyController(this.repository, {DateTime Function()? now})
@@ -60,7 +61,9 @@ class GimyController extends ChangeNotifier {
     );
   });
   Future<bool> changeRest(bool enabled, int seconds) => _run(() async {
-    if (seconds < 5 || seconds > 3600) throw ArgumentError('Invalid duration.');
+    if (!isValidRestDuration(seconds)) {
+      throw ArgumentError('Invalid duration.');
+    }
     await repository.saveSettings(
       state.settings.copyWith(restEnabled: enabled, restSeconds: seconds),
     );

@@ -376,10 +376,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restDuration => 'Rest duration';
 
   @override
+  String get customDuration => 'CUSTOM DURATION';
+
+  @override
+  String get minutes => 'MINUTES';
+
+  @override
+  String get seconds => 'SECONDS';
+
+  @override
+  String get timeSeparator => ':';
+
+  @override
   String get customDurationSeconds => 'Custom duration (seconds)';
 
   @override
-  String get durationRangeError => 'Enter 5–3600 seconds.';
+  String get durationRangeError => 'Choose a duration from 00:05 to 10:00.';
 
   @override
   String get save => 'Save';

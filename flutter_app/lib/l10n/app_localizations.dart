@@ -751,6 +751,30 @@ abstract class AppLocalizations {
   /// **'Rest duration'**
   String get restDuration;
 
+  /// No description provided for @customDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'CUSTOM DURATION'**
+  String get customDuration;
+
+  /// No description provided for @minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'MINUTES'**
+  String get minutes;
+
+  /// No description provided for @seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'SECONDS'**
+  String get seconds;
+
+  /// No description provided for @timeSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **':'**
+  String get timeSeparator;
+
   /// No description provided for @customDurationSeconds.
   ///
   /// In en, this message translates to:
@@ -760,7 +784,7 @@ abstract class AppLocalizations {
   /// No description provided for @durationRangeError.
   ///
   /// In en, this message translates to:
-  /// **'Enter 5–3600 seconds.'**
+  /// **'Choose a duration from 00:05 to 10:00.'**
   String get durationRangeError;
 
   /// No description provided for @save.

@@ -5,6 +5,7 @@ import '../../core/localization.dart';
 import '../../core/widgets.dart';
 import '../../l10n/l10n.dart';
 import '../program/program_page.dart';
+import 'rest_duration.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.controller});
@@ -142,73 +143,106 @@ class _RestDurationDialog extends StatefulWidget {
 }
 
 class _RestDurationDialogState extends State<_RestDurationDialog> {
-  late final text = TextEditingController(text: '${widget.seconds}');
-  final formKey = GlobalKey<FormState>();
-  bool localizedInitialValue = false;
+  late int minutes = (widget.seconds ~/ 60).clamp(0, 10);
+  late int seconds = widget.seconds.remainder(60).clamp(0, 59);
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (localizedInitialValue) return;
-    text.text = context.numbers.integer(widget.seconds);
-    localizedInitialValue = true;
-  }
-
-  @override
-  void dispose() {
-    text.dispose();
-    super.dispose();
-  }
+  int get draftSeconds => minutes * 60 + seconds;
+  bool get valid => isValidRestDuration(draftSeconds);
+  bool get canSave =>
+      shouldSaveCustomRest(saved: widget.seconds, draft: draftSeconds);
 
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
     title: Text(context.l10n.restDuration),
-    content: Form(
-      key: formKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Wrap(
-            spacing: 8,
-            children: [30, 60, 90, 120, 180]
-                .map(
-                  (seconds) => ActionChip(
-                    label: Text(context.numbers.clock(seconds)),
-                    onPressed: () => Navigator.pop(context, seconds),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [30, 60, 90, 120]
+              .map(
+                (preset) => ChoiceChip(
+                  label: Text(context.numbers.clock(preset)),
+                  selected: widget.seconds == preset,
+                  onSelected: (_) => Navigator.pop(context, preset),
+                ),
+              )
+              .toList(),
+        ),
+        const SizedBox(height: 24),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Eyebrow(context.l10n.customDuration),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 210,
+          child: Row(
+            children: [
+              Expanded(
+                child: NumericWheel(
+                  key: const Key('rest-minutes-wheel'),
+                  label: context.l10n.minutes,
+                  initialIndex: minutes,
+                  count: 11,
+                  valueLabel: (index) => context.numbers.twoDigits(index),
+                  onChanged: (value) => setState(() => minutes = value),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 8),
+                child: Text(
+                  context.l10n.timeSeparator,
+                  style: const TextStyle(fontSize: 32),
+                ),
+              ),
+              Expanded(
+                child: NumericWheel(
+                  key: const Key('rest-seconds-wheel'),
+                  label: context.l10n.seconds,
+                  initialIndex: seconds,
+                  count: 60,
+                  valueLabel: (index) => context.numbers.twoDigits(index),
+                  onChanged: (value) => setState(() => seconds = value),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 36,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 160),
+            child: valid
+                ? const SizedBox(key: Key('rest-duration-valid'))
+                : Text(
+                    context.l10n.durationRangeError,
+                    key: const Key('rest-duration-error'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                )
-                .toList(),
           ),
-          const SizedBox(height: 18),
-          TextFormField(
-            controller: text,
-            decoration: InputDecoration(
-              labelText: context.l10n.customDurationSeconds,
-            ),
-            keyboardType: TextInputType.number,
-            validator: (value) {
-              final n = NumberFormatter.parseInt(value ?? '');
-              return n == null || n < 5 || n > 3600
-                  ? context.l10n.durationRangeError
-                  : null;
-            },
-          ),
-        ],
-      ),
+        ),
+      ],
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
         child: Text(context.l10n.cancel),
       ),
-      FilledButton(
-        onPressed: () {
-          if (formKey.currentState!.validate()) {
-            Navigator.pop(context, NumberFormatter.parseInt(text.text));
-          }
-        },
-        child: Text(context.l10n.save),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 160),
+        child: canSave
+            ? FilledButton(
+                key: const Key('save-custom-rest'),
+                onPressed: () => Navigator.pop(context, draftSeconds),
+                child: Text(context.l10n.save),
+              )
+            : const SizedBox(key: Key('save-custom-rest-placeholder')),
       ),
     ],
   );
