@@ -940,7 +940,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineDescription.
   ///
   /// In en, this message translates to:
-  /// **'Your program and sessions stay on this device.\nVersion 2.1.0 · Offline demo'**
+  /// **'Your program and sessions stay on this device.\nVersion 2.2.0 · Offline demo'**
   String get offlineDescription;
 
   /// No description provided for @restDuration.

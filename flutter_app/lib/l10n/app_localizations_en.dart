@@ -483,7 +483,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineDescription =>
-      'Your program and sessions stay on this device.\nVersion 2.1.0 · Offline demo';
+      'Your program and sessions stay on this device.\nVersion 2.2.0 · Offline demo';
 
   @override
   String get restDuration => 'Rest duration';

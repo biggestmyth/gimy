@@ -155,7 +155,7 @@
   "restBetweenSets": "Rest between sets",
   "restHint": "A moment to reset after each set.",
   "defaultRestDuration": "Default rest duration",
-  "offlineDescription": "Your program and sessions stay on this device.\nVersion 2.1.0 · Offline demo",
+  "offlineDescription": "Your program and sessions stay on this device.\nVersion 2.2.0 · Offline demo",
   "restDuration": "Rest duration",
   "customDuration": "CUSTOM DURATION",
   "minutes": "MINUTES",

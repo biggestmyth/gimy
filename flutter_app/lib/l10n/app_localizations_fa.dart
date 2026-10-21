@@ -483,7 +483,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get offlineDescription =>
-      'برنامه و جلسه‌ها روی همین دستگاه می‌مانند.\nنسخه ۲٫۱٫۰ · آفلاین';
+      'برنامه و جلسه‌ها روی همین دستگاه می‌مانند.\nنسخه ۲٫۲٫۰ · آفلاین';
 
   @override
   String get restDuration => 'زمان استراحت';
