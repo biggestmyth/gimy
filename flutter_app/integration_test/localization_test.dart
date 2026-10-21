@@ -76,7 +76,7 @@ void main() {
     expect(find.text('۲ حرکت · ۴ ست'), findsOneWidget);
     await tester.tap(find.text('شروع تمرین'));
     await tester.pumpAndSettle();
-    expect(find.text('وزنه را تنظیم کنید'), findsOneWidget);
+    expect(find.text('وزن را تنظیم کن'), findsOneWidget);
     await tester.tap(find.text('رد کردن راهنما'));
     await tester.pumpAndSettle();
     expect(
@@ -113,6 +113,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('۶۰٫۵ کیلوگرم × ۱۰'), findsOneWidget);
     expect(find.text('رد شد'), findsWidgets);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('آمار'));
+    await tester.pumpAndSettle();
+    expect(find.text('۶۰۵ کیلوگرم'), findsOneWidget);
+    expect(find.text('تداوم هفتگی'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await repository.close();

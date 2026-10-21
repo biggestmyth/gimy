@@ -140,6 +140,12 @@ abstract class AppLocalizations {
   /// **'Insights'**
   String get insights;
 
+  /// No description provided for @stats.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get stats;
+
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:
@@ -1367,6 +1373,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Esfand'**
   String get jalaliMonth12;
+
+  /// No description provided for @statsOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAINING OVERVIEW'**
+  String get statsOverview;
+
+  /// No description provided for @statsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your first workout to see your stats.'**
+  String get statsEmpty;
+
+  /// No description provided for @totalWorkoutsCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Total workouts'**
+  String get totalWorkoutsCompleted;
+
+  /// No description provided for @thisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get thisMonth;
+
+  /// No description provided for @weeklyStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly streak'**
+  String get weeklyStreak;
+
+  /// No description provided for @totalTrainingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Total training time'**
+  String get totalTrainingTime;
+
+  /// No description provided for @averageWorkoutDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Average workout duration'**
+  String get averageWorkoutDuration;
+
+  /// No description provided for @totalVolumeLifted.
+  ///
+  /// In en, this message translates to:
+  /// **'Total volume lifted'**
+  String get totalVolumeLifted;
+
+  /// No description provided for @completionRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion rate'**
+  String get completionRate;
+
+  /// No description provided for @plannedSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned sets'**
+  String get plannedSets;
+
+  /// No description provided for @weeklyActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'LAST 8 WEEKS'**
+  String get weeklyActivity;
+
+  /// No description provided for @personalBests.
+  ///
+  /// In en, this message translates to:
+  /// **'PERSONAL BESTS'**
+  String get personalBests;
+
+  /// No description provided for @noPersonalBests.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete a set with weight to record a personal best.'**
+  String get noPersonalBests;
+
+  /// No description provided for @volumeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} kg'**
+  String volumeValue(String weight);
+
+  /// No description provided for @percentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String percentValue(String percent);
+
+  /// No description provided for @personalBestValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} kg × {reps}'**
+  String personalBestValue(String weight, String reps);
+
+  /// No description provided for @weekActivitySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Week of {date}: {count} workouts'**
+  String weekActivitySummary(String date, String count);
 }
 
 class _AppLocalizationsDelegate

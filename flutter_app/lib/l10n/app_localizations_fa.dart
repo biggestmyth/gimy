@@ -31,6 +31,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get insights => 'آمار';
 
   @override
+  String get stats => 'آمار';
+
+  @override
   String get settings => 'تنظیمات';
 
   @override
@@ -724,4 +727,65 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get jalaliMonth12 => 'اسفند';
+
+  @override
+  String get statsOverview => 'نمای کلی تمرین';
+
+  @override
+  String get statsEmpty =>
+      'اولین تمرینت را کامل کن تا آمارت اینجا نمایش داده شود.';
+
+  @override
+  String get totalWorkoutsCompleted => 'مجموع تمرین‌ها';
+
+  @override
+  String get thisMonth => 'این ماه';
+
+  @override
+  String get weeklyStreak => 'تداوم هفتگی';
+
+  @override
+  String get totalTrainingTime => 'کل زمان تمرین';
+
+  @override
+  String get averageWorkoutDuration => 'میانگین زمان تمرین';
+
+  @override
+  String get totalVolumeLifted => 'مجموع حجم تمرین';
+
+  @override
+  String get completionRate => 'نرخ تکمیل';
+
+  @override
+  String get plannedSets => 'ست‌های برنامه';
+
+  @override
+  String get weeklyActivity => '۸ هفته اخیر';
+
+  @override
+  String get personalBests => 'رکوردهای شخصی';
+
+  @override
+  String get noPersonalBests =>
+      'با ثبت یک ست وزنه‌دار، اولین رکوردت ساخته می‌شود.';
+
+  @override
+  String volumeValue(String weight) {
+    return '$weight کیلوگرم';
+  }
+
+  @override
+  String percentValue(String percent) {
+    return '$percent٪';
+  }
+
+  @override
+  String personalBestValue(String weight, String reps) {
+    return '$weight کیلوگرم × $reps';
+  }
+
+  @override
+  String weekActivitySummary(String date, String count) {
+    return 'هفتهٔ $date: $count تمرین';
+  }
 }

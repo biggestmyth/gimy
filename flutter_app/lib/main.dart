@@ -8,10 +8,10 @@ import 'core/localization.dart';
 import 'core/storage.dart';
 import 'core/widgets.dart';
 import 'features/history/history_page.dart';
-import 'features/insights/insights_page.dart';
 import 'features/home/home_page.dart';
 import 'features/onboarding/setup_page.dart';
 import 'features/settings/settings_page.dart';
+import 'features/stats/stats_page.dart';
 import 'l10n/l10n.dart';
 
 Future<void> main() async {
@@ -183,7 +183,7 @@ class _GimyShellState extends State<GimyShell> {
         body: SafeArea(
           child: switch (tab) {
             1 => HistoryPage(sessions: widget.controller.state.history),
-            2 => InsightsPage(sessions: widget.controller.state.history),
+            2 => StatsPage(sessions: widget.controller.state.history),
             3 => SettingsPage(controller: widget.controller),
             _ => HomePage(
               controller: widget.controller,
@@ -209,7 +209,7 @@ class _GimyShellState extends State<GimyShell> {
               key: statsTarget,
               icon: const Icon(Icons.insights_outlined),
               selectedIcon: const Icon(Icons.insights_rounded),
-              label: l10n.insights,
+              label: l10n.stats,
             ),
             NavigationDestination(
               key: settingsTarget,

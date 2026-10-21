@@ -31,6 +31,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insights => 'Insights';
 
   @override
+  String get stats => 'Stats';
+
+  @override
   String get settings => 'Settings';
 
   @override
@@ -723,4 +726,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jalaliMonth12 => 'Esfand';
+
+  @override
+  String get statsOverview => 'TRAINING OVERVIEW';
+
+  @override
+  String get statsEmpty => 'Complete your first workout to see your stats.';
+
+  @override
+  String get totalWorkoutsCompleted => 'Total workouts';
+
+  @override
+  String get thisMonth => 'This month';
+
+  @override
+  String get weeklyStreak => 'Weekly streak';
+
+  @override
+  String get totalTrainingTime => 'Total training time';
+
+  @override
+  String get averageWorkoutDuration => 'Average workout duration';
+
+  @override
+  String get totalVolumeLifted => 'Total volume lifted';
+
+  @override
+  String get completionRate => 'Completion rate';
+
+  @override
+  String get plannedSets => 'Planned sets';
+
+  @override
+  String get weeklyActivity => 'LAST 8 WEEKS';
+
+  @override
+  String get personalBests => 'PERSONAL BESTS';
+
+  @override
+  String get noPersonalBests =>
+      'Complete a set with weight to record a personal best.';
+
+  @override
+  String volumeValue(String weight) {
+    return '$weight kg';
+  }
+
+  @override
+  String percentValue(String percent) {
+    return '$percent%';
+  }
+
+  @override
+  String personalBestValue(String weight, String reps) {
+    return '$weight kg × $reps';
+  }
+
+  @override
+  String weekActivitySummary(String date, String count) {
+    return 'Week of $date: $count workouts';
+  }
 }

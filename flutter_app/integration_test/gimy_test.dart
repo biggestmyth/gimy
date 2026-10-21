@@ -131,6 +131,10 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Stats'));
+      await tester.pumpAndSettle();
+      expect(find.text('Total workouts'), findsOneWidget);
+      expect(find.text('1125 kg'), findsOneWidget);
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Default rest duration'));
