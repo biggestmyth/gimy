@@ -76,6 +76,23 @@ class GimyController extends ChangeNotifier {
       state.settings.copyWith(seenTips: {...state.settings.seenTips, tip}),
     );
   });
+  Future<bool> completeHomeTour() => _run(
+    () =>
+        repository.saveSettings(state.settings.copyWith(hasSeenHomeTour: true)),
+  );
+  Future<bool> completeWorkoutTour() => _run(
+    () => repository.saveSettings(
+      state.settings.copyWith(hasSeenWorkoutTour: true),
+    ),
+  );
+  Future<bool> replayTours() => _run(
+    () => repository.saveSettings(
+      state.settings.copyWith(
+        hasSeenHomeTour: false,
+        hasSeenWorkoutTour: false,
+      ),
+    ),
+  );
   Future<bool> skipSuggested() => _run(() async {
     if (state.draft != null || state.workouts.isEmpty) {
       throw StateError('No workout to skip.');

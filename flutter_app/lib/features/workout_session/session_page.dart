@@ -4,10 +4,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_controller.dart';
+import '../../core/coach_mark_tour.dart';
 import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
 import '../../l10n/l10n.dart';
+
+class WorkoutTourTargets {
+  WorkoutTourTargets()
+    : weight = GlobalKey(),
+      reps = GlobalKey(),
+      complete = GlobalKey(),
+      skip = GlobalKey(),
+      progress = GlobalKey();
+
+  final GlobalKey weight;
+  final GlobalKey reps;
+  final GlobalKey complete;
+  final GlobalKey skip;
+  final GlobalKey progress;
+}
 
 class SessionPage extends StatefulWidget {
   const SessionPage({super.key, required this.controller});
@@ -18,6 +34,7 @@ class SessionPage extends StatefulWidget {
 
 class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
   Timer? ticker;
+  final tourTargets = WorkoutTourTargets();
   @override
   void initState() {
     super.initState();
@@ -51,152 +68,202 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
       if (session.readyToFinish) return _summary(context, session);
       final rest = session.remainingRest(controller.now());
       final exercise = session.current.exercise;
-      return Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: context.l10n.saveReturnHome,
-            onPressed: controller.busy ? null : () => Navigator.pop(context),
-            icon: const Icon(Icons.close),
+      final l10n = context.l10n;
+      return CoachMarkTour(
+        enabled:
+            rest == 0 && !widget.controller.state.settings.hasSeenWorkoutTour,
+        steps: [
+          CoachMarkStep(
+            targetKey: tourTargets.weight,
+            title: l10n.workoutTourWeightTitle,
+            body: l10n.workoutTourWeightBody,
           ),
-          title: Text(
-            session.workoutName,
-            style: const TextStyle(fontSize: 14, color: subdued),
+          CoachMarkStep(
+            targetKey: tourTargets.reps,
+            title: l10n.workoutTourRepsTitle,
+            body: l10n.workoutTourRepsBody,
           ),
-          actions: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 24),
-              child: Center(
-                child: Text(
-                  context.l10n.setProgress(
-                    context.numbers.integer(
-                      session.completedSets + session.skippedSets,
+          CoachMarkStep(
+            targetKey: tourTargets.complete,
+            title: l10n.workoutTourCompleteTitle,
+            body: l10n.workoutTourCompleteBody,
+          ),
+          CoachMarkStep(
+            targetKey: tourTargets.skip,
+            title: l10n.workoutTourSkipTitle,
+            body: l10n.workoutTourSkipBody,
+          ),
+          CoachMarkStep(
+            targetKey: tourTargets.progress,
+            title: l10n.workoutTourProgressTitle,
+            body: l10n.workoutTourProgressBody,
+          ),
+        ],
+        nextLabel: l10n.next,
+        backLabel: l10n.back,
+        skipLabel: l10n.skipTutorial,
+        doneLabel: l10n.done,
+        stepLabel: (current, total) => l10n.tutorialStep(
+          context.numbers.integer(current),
+          context.numbers.integer(total),
+        ),
+        onFinished: () async {
+          await widget.controller.completeWorkoutTour();
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              tooltip: context.l10n.saveReturnHome,
+              onPressed: controller.busy ? null : () => Navigator.pop(context),
+              icon: const Icon(Icons.close),
+            ),
+            title: Text(
+              session.workoutName,
+              style: const TextStyle(fontSize: 14, color: subdued),
+            ),
+            actions: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 24),
+                child: Center(
+                  child: Text(
+                    context.l10n.setProgress(
+                      context.numbers.integer(
+                        session.completedSets + session.skippedSets,
+                      ),
+                      context.numbers.integer(
+                        session.exercises.fold(
+                          0,
+                          (n, e) => n + e.exercise.sets,
+                        ),
+                      ),
                     ),
-                    context.numbers.integer(
-                      session.exercises.fold(0, (n, e) => n + e.exercise.sets),
-                    ),
+                    style: const TextStyle(color: subdued, fontSize: 12),
                   ),
-                  style: const TextStyle(color: subdued, fontSize: 12),
                 ),
               ),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (session.inSuperset)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(bottom: 8),
-                    child: Eyebrow(
-                      context.l10n.supersetRound(
-                        context.numbers.integer(session.supersetNumber),
-                        context.numbers.integer(session.setNumber),
+            ],
+          ),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 12, 24, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (session.inSuperset)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(bottom: 8),
+                      child: Eyebrow(
+                        context.l10n.supersetRound(
+                          context.numbers.integer(session.supersetNumber),
+                          context.numbers.integer(session.setNumber),
+                        ),
                       ),
                     ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          exercise.name,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 30,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: panel,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          children: [
+                            Eyebrow(context.l10n.set),
+                            const SizedBox(height: 4),
+                            Text(
+                              context.l10n.fraction(
+                                context.numbers.integer(session.setNumber),
+                                context.numbers.integer(exercise.sets),
+                              ),
+                              key: const Key('current-set'),
+                              style: const TextStyle(
+                                color: accent,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 20,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
+                  if (exercise.dropSetEnabled)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(top: 8),
                       child: Text(
-                        exercise.name,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 30,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -1,
+                        context.l10n.stageOf(
+                          context.numbers.integer(session.stageNumber),
+                          context.numbers.integer(session.stageCount),
                         ),
+                        key: const Key('current-stage'),
+                        style: const TextStyle(color: subdued),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: panel,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        children: [
-                          Eyebrow(context.l10n.set),
-                          const SizedBox(height: 4),
-                          Text(
-                            context.l10n.fraction(
-                              context.numbers.integer(session.setNumber),
-                              context.numbers.integer(exercise.sets),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: rest > 0
+                        ? _rest(context, rest)
+                        : SetInput(
+                            key: ValueKey(
+                              '${session.id}:${session.exerciseIndex}:${session.setNumber}:${session.stageNumber}',
                             ),
-                            key: const Key('current-set'),
-                            style: const TextStyle(
-                              color: accent,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 20,
-                            ),
+                            tourTargets: tourTargets,
+                            isDropStage: exercise.dropSetEnabled,
+                            initialWeight: session.initialWeight,
+                            initialReps: session.initialReps,
+                            enabled: !controller.busy,
+                            onComplete: (weight, reps) =>
+                                controller.logSet(weight, reps),
+                            onSkip: (weight, reps, wholeExercise) async {
+                              final success = await controller.logSet(
+                                weight,
+                                reps,
+                                skip: true,
+                                skipExercise: wholeExercise,
+                              );
+                              if (wholeExercise && success && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(context.l10n.exerciseSkipped),
+                                    duration: const Duration(seconds: 1),
+                                  ),
+                                );
+                              }
+                            },
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                if (exercise.dropSetEnabled)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(top: 8),
-                    child: Text(
-                      context.l10n.stageOf(
-                        context.numbers.integer(session.stageNumber),
-                        context.numbers.integer(session.stageCount),
-                      ),
-                      key: const Key('current-stage'),
-                      style: const TextStyle(color: subdued),
+                  ),
+                  ErrorBanner(controller.error),
+                  const SizedBox(height: 12),
+                  _TourTarget(
+                    targetKey: tourTargets.progress,
+                    child: LinearProgressIndicator(
+                      value: session.recordedStages / session.totalStages,
+                      minHeight: 2,
+                      backgroundColor: panel,
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: rest > 0
-                      ? _rest(context, rest)
-                      : SetInput(
-                          key: ValueKey(
-                            '${session.id}:${session.exerciseIndex}:${session.setNumber}:${session.stageNumber}',
-                          ),
-                          isDropStage: exercise.dropSetEnabled,
-                          initialWeight: session.initialWeight,
-                          initialReps: session.initialReps,
-                          enabled: !controller.busy,
-                          onComplete: (weight, reps) =>
-                              controller.logSet(weight, reps),
-                          onSkip: (weight, reps, wholeExercise) async {
-                            final success = await controller.logSet(
-                              weight,
-                              reps,
-                              skip: true,
-                              skipExercise: wholeExercise,
-                            );
-                            if (wholeExercise && success && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(context.l10n.exerciseSkipped),
-                                  duration: const Duration(seconds: 1),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                ),
-                ErrorBanner(controller.error),
-                const SizedBox(height: 12),
-                LinearProgressIndicator(
-                  value: session.recordedStages / session.totalStages,
-                  minHeight: 2,
-                  backgroundColor: panel,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -380,6 +447,7 @@ class SetInput extends StatefulWidget {
     required this.onComplete,
     required this.onSkip,
     this.isDropStage = false,
+    this.tourTargets,
   });
   final bool isDropStage;
   final double initialWeight;
@@ -387,6 +455,7 @@ class SetInput extends StatefulWidget {
   final bool enabled;
   final Future<bool> Function(double, int) onComplete;
   final Future<void> Function(double, int, bool) onSkip;
+  final WorkoutTourTargets? tourTargets;
   @override
   State<SetInput> createState() => _SetInputState();
 }
@@ -404,27 +473,33 @@ class _SetInputState extends State<SetInput> {
             child: Row(
               children: [
                 Expanded(
-                  child: NumericWheel(
-                    key: const Key('weight-wheel'),
-                    label: context.l10n.weight,
-                    suffix: context.l10n.kilogramsShort,
-                    initialIndex: (widget.initialWeight * 2).round(),
-                    count: 1001,
-                    valueLabel: (i) =>
-                        context.numbers.decimal(i / 2, fixedOne: true),
-                    onChanged: (i) => weight = i / 2,
+                  child: _TourTarget(
+                    targetKey: widget.tourTargets?.weight,
+                    child: NumericWheel(
+                      key: const Key('weight-wheel'),
+                      label: context.l10n.weight,
+                      suffix: context.l10n.kilogramsShort,
+                      initialIndex: (widget.initialWeight * 2).round(),
+                      count: 1001,
+                      valueLabel: (i) =>
+                          context.numbers.decimal(i / 2, fixedOne: true),
+                      onChanged: (i) => weight = i / 2,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: NumericWheel(
-                    key: const Key('reps-wheel'),
-                    label: context.l10n.repsLabel,
-                    suffix: context.l10n.repetitions,
-                    initialIndex: widget.initialReps - 1,
-                    count: 100,
-                    valueLabel: (i) => context.numbers.integer(i + 1),
-                    onChanged: (i) => reps = i + 1,
+                  child: _TourTarget(
+                    targetKey: widget.tourTargets?.reps,
+                    child: NumericWheel(
+                      key: const Key('reps-wheel'),
+                      label: context.l10n.repsLabel,
+                      suffix: context.l10n.repetitions,
+                      initialIndex: widget.initialReps - 1,
+                      count: 100,
+                      valueLabel: (i) => context.numbers.integer(i + 1),
+                      onChanged: (i) => reps = i + 1,
+                    ),
                   ),
                 ),
               ],
@@ -433,28 +508,34 @@ class _SetInputState extends State<SetInput> {
         ),
       ),
       const SizedBox(height: 20),
-      FilledButton(
-        key: const Key('complete-set'),
-        onPressed: !widget.enabled
-            ? null
-            : () {
-                HapticFeedback.lightImpact();
-                widget.onComplete(weight, reps);
-              },
-        child: Text(
-          widget.isDropStage
-              ? context.l10n.completeStage
-              : context.l10n.completeSet,
+      _TourTarget(
+        targetKey: widget.tourTargets?.complete,
+        child: FilledButton(
+          key: const Key('complete-set'),
+          onPressed: !widget.enabled
+              ? null
+              : () {
+                  HapticFeedback.lightImpact();
+                  widget.onComplete(weight, reps);
+                },
+          child: Text(
+            widget.isDropStage
+                ? context.l10n.completeStage
+                : context.l10n.completeSet,
+          ),
         ),
       ),
       const SizedBox(height: 12),
-      HoldSkip(
-        label: widget.isDropStage
-            ? context.l10n.skipStage
-            : context.l10n.skipSet,
-        enabled: widget.enabled,
-        onTap: () => widget.onSkip(weight, reps, false),
-        onHold: () => widget.onSkip(weight, reps, true),
+      _TourTarget(
+        targetKey: widget.tourTargets?.skip,
+        child: HoldSkip(
+          label: widget.isDropStage
+              ? context.l10n.skipStage
+              : context.l10n.skipSet,
+          enabled: widget.enabled,
+          onTap: () => widget.onSkip(weight, reps, false),
+          onHold: () => widget.onSkip(weight, reps, true),
+        ),
       ),
       const SizedBox(height: 4),
       Text(
@@ -462,6 +543,24 @@ class _SetInputState extends State<SetInput> {
             ? context.l10n.skipHintStage
             : context.l10n.skipHintSet,
         style: const TextStyle(fontSize: 11, color: subdued),
+      ),
+    ],
+  );
+}
+
+class _TourTarget extends StatelessWidget {
+  const _TourTarget({required this.targetKey, required this.child});
+
+  final GlobalKey? targetKey;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.passthrough,
+    children: [
+      child,
+      Positioned.fill(
+        child: IgnorePointer(child: SizedBox.expand(key: targetKey)),
       ),
     ],
   );

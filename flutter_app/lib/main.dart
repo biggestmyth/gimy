@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_controller.dart';
+import 'core/coach_mark_tour.dart';
+import 'core/localization.dart';
 import 'core/storage.dart';
 import 'core/widgets.dart';
 import 'features/history/history_page.dart';
@@ -119,39 +121,104 @@ class GimyShell extends StatefulWidget {
 
 class _GimyShellState extends State<GimyShell> {
   int tab = 0;
+  final homeTargets = HomeTourTargets();
+  final historyTarget = GlobalKey();
+  final statsTarget = GlobalKey();
+  final settingsTarget = GlobalKey();
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: switch (tab) {
-        1 => HistoryPage(sessions: widget.controller.state.history),
-        2 => InsightsPage(sessions: widget.controller.state.history),
-        3 => SettingsPage(controller: widget.controller),
-        _ => HomePage(controller: widget.controller),
-      },
-    ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: tab,
-      onDestinationSelected: (value) => setState(() => tab = value),
-      destinations: [
-        NavigationDestination(
-          icon: const Icon(Icons.home_outlined),
-          selectedIcon: const Icon(Icons.home_rounded),
-          label: context.l10n.home,
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return CoachMarkTour(
+      enabled: tab == 0 && !widget.controller.state.settings.hasSeenHomeTour,
+      steps: [
+        CoachMarkStep(
+          targetKey: homeTargets.nextWorkout,
+          title: l10n.homeTourNextTitle,
+          body: l10n.homeTourNextBody,
         ),
-        NavigationDestination(
-          icon: const Icon(Icons.history_rounded),
-          label: context.l10n.history,
+        CoachMarkStep(
+          targetKey: homeTargets.startWorkout,
+          title: l10n.homeTourStartTitle,
+          body: l10n.homeTourStartBody,
         ),
-        NavigationDestination(
-          icon: const Icon(Icons.insights_outlined),
-          selectedIcon: const Icon(Icons.insights_rounded),
-          label: context.l10n.insights,
+        CoachMarkStep(
+          targetKey: homeTargets.skipWorkout,
+          title: l10n.homeTourSkipTitle,
+          body: l10n.homeTourSkipBody,
         ),
-        NavigationDestination(
-          icon: const Icon(Icons.tune_rounded),
-          label: context.l10n.settings,
+        CoachMarkStep(
+          targetKey: homeTargets.chooseWorkout,
+          title: l10n.homeTourChooseTitle,
+          body: l10n.homeTourChooseBody,
+        ),
+        CoachMarkStep(
+          targetKey: historyTarget,
+          title: l10n.homeTourHistoryTitle,
+          body: l10n.homeTourHistoryBody,
+        ),
+        CoachMarkStep(
+          targetKey: statsTarget,
+          title: l10n.homeTourStatsTitle,
+          body: l10n.homeTourStatsBody,
+        ),
+        CoachMarkStep(
+          targetKey: settingsTarget,
+          title: l10n.homeTourSettingsTitle,
+          body: l10n.homeTourSettingsBody,
         ),
       ],
-    ),
-  );
+      nextLabel: l10n.next,
+      backLabel: l10n.back,
+      skipLabel: l10n.skipTutorial,
+      doneLabel: l10n.done,
+      stepLabel: (current, total) => l10n.tutorialStep(
+        context.numbers.integer(current),
+        context.numbers.integer(total),
+      ),
+      onFinished: () async {
+        await widget.controller.completeHomeTour();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: switch (tab) {
+            1 => HistoryPage(sessions: widget.controller.state.history),
+            2 => InsightsPage(sessions: widget.controller.state.history),
+            3 => SettingsPage(controller: widget.controller),
+            _ => HomePage(
+              controller: widget.controller,
+              tourTargets: homeTargets,
+            ),
+          },
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: tab,
+          onDestinationSelected: (value) => setState(() => tab = value),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded),
+              label: l10n.home,
+            ),
+            NavigationDestination(
+              key: historyTarget,
+              icon: const Icon(Icons.history_rounded),
+              label: l10n.history,
+            ),
+            NavigationDestination(
+              key: statsTarget,
+              icon: const Icon(Icons.insights_outlined),
+              selectedIcon: const Icon(Icons.insights_rounded),
+              label: l10n.insights,
+            ),
+            NavigationDestination(
+              key: settingsTarget,
+              icon: const Icon(Icons.tune_rounded),
+              label: l10n.settings,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

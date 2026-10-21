@@ -34,6 +34,107 @@ class AppLocalizationsFa extends AppLocalizations {
   String get settings => 'تنظیمات';
 
   @override
+  String get next => 'بعدی';
+
+  @override
+  String get back => 'قبلی';
+
+  @override
+  String get done => 'تمام';
+
+  @override
+  String get skipTutorial => 'رد کردن راهنما';
+
+  @override
+  String tutorialStep(String current, String total) {
+    return '$current از $total';
+  }
+
+  @override
+  String get homeTourNextTitle => 'تمرین بعدی تو';
+
+  @override
+  String get homeTourNextBody =>
+      'Gimy برنامه‌ات را به‌ترتیب جلو می‌برد و تمرین بعدی را اینجا آماده نگه می‌دارد.';
+
+  @override
+  String get homeTourStartTitle => 'شروع تمرین';
+
+  @override
+  String get homeTourStartBody =>
+      'ثبت ست‌ها را باز کن و تمرینی را که بالا می‌بینی شروع کن.';
+
+  @override
+  String get homeTourSkipTitle => 'رد کردن این تمرین';
+
+  @override
+  String get homeTourSkipBody =>
+      'بدون ثبت جلسه، به تمرین بعدی در ترتیب برنامه برو.';
+
+  @override
+  String get homeTourChooseTitle => 'انتخاب تمرین دیگر';
+
+  @override
+  String get homeTourChooseBody =>
+      'تمرین دیگری انجام بده، بدون اینکه ترتیب برنامه تغییر کند.';
+
+  @override
+  String get homeTourHistoryTitle => 'تاریخچه';
+
+  @override
+  String get homeTourHistoryBody =>
+      'تمرین‌های تمام‌شده و همه ست‌های ثبت‌شده را مرور کن.';
+
+  @override
+  String get homeTourStatsTitle => 'آمار';
+
+  @override
+  String get homeTourStatsBody =>
+      'مجموع تمرین‌ها، تداوم هفتگی، حجم و رکوردهایت را ببین.';
+
+  @override
+  String get homeTourSettingsTitle => 'تنظیمات';
+
+  @override
+  String get homeTourSettingsBody =>
+      'برنامه، استراحت، زبان و راهنماها را از اینجا تنظیم کن.';
+
+  @override
+  String get workoutTourWeightTitle => 'وزن را تنظیم کن';
+
+  @override
+  String get workoutTourWeightBody =>
+      'برای انتخاب وزنی که واقعاً استفاده کردی، بالا یا پایین بکش.';
+
+  @override
+  String get workoutTourRepsTitle => 'تکرار را تنظیم کن';
+
+  @override
+  String get workoutTourRepsBody =>
+      'تعداد تکرارهای انجام‌شده را با کشیدن انتخاب کن.';
+
+  @override
+  String get workoutTourCompleteTitle => 'ثبت ست';
+
+  @override
+  String get workoutTourCompleteBody =>
+      'این مقادیر را ذخیره کن و به ست یا استراحت بعدی برو.';
+
+  @override
+  String get workoutTourSkipTitle => 'رد کردن ست یا حرکت';
+
+  @override
+  String get workoutTourSkipBody =>
+      'برای رد کردن این ست بزن؛ برای رد کردن کل حرکت کمی نگه دار.';
+
+  @override
+  String get workoutTourProgressTitle => 'پیشرفت تمرین';
+
+  @override
+  String get workoutTourProgressBody =>
+      'این خط نشان می‌دهد چه مقدار از ست‌ها و مرحله‌های برنامه را انجام داده‌ای.';
+
+  @override
   String get loadError => 'اطلاعات محلی باز نشد. دوباره تلاش کن.';
 
   @override
@@ -348,6 +449,16 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get language => 'زبان';
+
+  @override
+  String get replayTutorial => 'نمایش دوباره راهنما';
+
+  @override
+  String get replayTutorialHint =>
+      'راهنمای خانه و ثبت تمرین را دوباره نشان بده.';
+
+  @override
+  String get tutorialReset => 'راهنماها دوباره نمایش داده می‌شوند.';
 
   @override
   String get english => 'English';

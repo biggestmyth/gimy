@@ -208,15 +208,21 @@ class AppSettings {
     this.nextWorkoutIndex = 0,
     this.languageCode = 'en',
     this.seenTips = const {},
+    this.hasSeenHomeTour = false,
+    this.hasSeenWorkoutTour = false,
   });
   final bool restEnabled;
   final int restSeconds;
   final int nextWorkoutIndex;
   final String languageCode;
   final Set<String> seenTips;
+  final bool hasSeenHomeTour;
+  final bool hasSeenWorkoutTour;
   Map<String, dynamic> toJson() => {
     'languageCode': languageCode,
     'seenTips': seenTips.toList(),
+    'hasSeenHomeTour': hasSeenHomeTour,
+    'hasSeenWorkoutTour': hasSeenWorkoutTour,
   };
   AppSettings copyWith({
     bool? restEnabled,
@@ -224,12 +230,16 @@ class AppSettings {
     int? nextWorkoutIndex,
     String? languageCode,
     Set<String>? seenTips,
+    bool? hasSeenHomeTour,
+    bool? hasSeenWorkoutTour,
   }) => AppSettings(
     restEnabled: restEnabled ?? this.restEnabled,
     restSeconds: restSeconds ?? this.restSeconds,
     nextWorkoutIndex: nextWorkoutIndex ?? this.nextWorkoutIndex,
     languageCode: languageCode ?? this.languageCode,
     seenTips: seenTips ?? this.seenTips,
+    hasSeenHomeTour: hasSeenHomeTour ?? this.hasSeenHomeTour,
+    hasSeenWorkoutTour: hasSeenWorkoutTour ?? this.hasSeenWorkoutTour,
   );
 }
 

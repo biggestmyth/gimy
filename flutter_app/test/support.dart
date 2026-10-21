@@ -17,7 +17,20 @@ Workout workout(String id, {int sets = 2, int exercises = 1}) => Workout(
 );
 
 class MemoryRepository implements GimyRepository {
-  MemoryRepository([this.state = const LocalState()]);
+  MemoryRepository([
+    LocalState initial = const LocalState(),
+    bool showTours = false,
+  ]) : state = showTours
+           ? initial
+           : LocalState(
+               workouts: initial.workouts,
+               settings: initial.settings.copyWith(
+                 hasSeenHomeTour: true,
+                 hasSeenWorkoutTour: true,
+               ),
+               draft: initial.draft,
+               history: initial.history,
+             );
   LocalState state;
   bool fail = false;
   Future<void> check() async {

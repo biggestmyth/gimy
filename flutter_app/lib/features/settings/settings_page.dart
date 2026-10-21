@@ -114,6 +114,24 @@ class SettingsPage extends StatelessWidget {
           enabled: settings.restEnabled && !controller.busy,
           onTap: () => duration(context),
         ),
+        ListTile(
+          key: const Key('replay-tutorial'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.l10n.replayTutorial),
+          subtitle: Text(context.l10n.replayTutorialHint),
+          trailing: const Icon(Icons.replay_rounded),
+          enabled: !controller.busy,
+          onTap: controller.busy
+              ? null
+              : () async {
+                  final success = await controller.replayTours();
+                  if (success && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(context.l10n.tutorialReset)),
+                    );
+                  }
+                },
+        ),
         ErrorBanner(controller.error),
         const SizedBox(height: 60),
         Text(

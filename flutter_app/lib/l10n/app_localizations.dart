@@ -146,6 +146,180 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @skipTutorial.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip tutorial'**
+  String get skipTutorial;
+
+  /// No description provided for @tutorialStep.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String tutorialStep(String current, String total);
+
+  /// No description provided for @homeTourNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next workout'**
+  String get homeTourNextTitle;
+
+  /// No description provided for @homeTourNextBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Gimy follows your program in order and keeps the next workout ready here.'**
+  String get homeTourNextBody;
+
+  /// No description provided for @homeTourStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start workout'**
+  String get homeTourStartTitle;
+
+  /// No description provided for @homeTourStartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the set logger and begin the workout shown above.'**
+  String get homeTourStartBody;
+
+  /// No description provided for @homeTourSkipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this workout'**
+  String get homeTourSkipTitle;
+
+  /// No description provided for @homeTourSkipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to the next workout in your rotation without logging a session.'**
+  String get homeTourSkipBody;
+
+  /// No description provided for @homeTourChooseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another workout'**
+  String get homeTourChooseTitle;
+
+  /// No description provided for @homeTourChooseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Train a different workout without changing your program order.'**
+  String get homeTourChooseBody;
+
+  /// No description provided for @homeTourHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get homeTourHistoryTitle;
+
+  /// No description provided for @homeTourHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Review completed workouts and every recorded set.'**
+  String get homeTourHistoryBody;
+
+  /// No description provided for @homeTourStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get homeTourStatsTitle;
+
+  /// No description provided for @homeTourStatsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See your training totals, streak, volume and personal bests.'**
+  String get homeTourStatsBody;
+
+  /// No description provided for @homeTourSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get homeTourSettingsTitle;
+
+  /// No description provided for @homeTourSettingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your program, rest timer, language and tutorials here.'**
+  String get homeTourSettingsBody;
+
+  /// No description provided for @workoutTourWeightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the weight'**
+  String get workoutTourWeightTitle;
+
+  /// No description provided for @workoutTourWeightBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe up or down to choose the weight you actually used.'**
+  String get workoutTourWeightBody;
+
+  /// No description provided for @workoutTourRepsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the reps'**
+  String get workoutTourRepsTitle;
+
+  /// No description provided for @workoutTourRepsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe to record the repetitions you completed.'**
+  String get workoutTourRepsBody;
+
+  /// No description provided for @workoutTourCompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the set'**
+  String get workoutTourCompleteTitle;
+
+  /// No description provided for @workoutTourCompleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save these values and move to the next set or rest period.'**
+  String get workoutTourCompleteBody;
+
+  /// No description provided for @workoutTourSkipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip a set or exercise'**
+  String get workoutTourSkipTitle;
+
+  /// No description provided for @workoutTourSkipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to skip this set. Hold for a moment to skip the whole exercise.'**
+  String get workoutTourSkipBody;
+
+  /// No description provided for @workoutTourProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout progress'**
+  String get workoutTourProgressTitle;
+
+  /// No description provided for @workoutTourProgressBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This line shows how far you are through all planned sets and stages.'**
+  String get workoutTourProgressBody;
+
   /// No description provided for @loadError.
   ///
   /// In en, this message translates to:
@@ -702,6 +876,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Language'**
   String get language;
+
+  /// No description provided for @replayTutorial.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay tutorial'**
+  String get replayTutorial;
+
+  /// No description provided for @replayTutorialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the Home and workout guides again.'**
+  String get replayTutorialHint;
+
+  /// No description provided for @tutorialReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Tutorials will appear again.'**
+  String get tutorialReset;
 
   /// No description provided for @english.
   ///

@@ -36,6 +36,13 @@ void main() {
         ],
       );
       expect(await c.saveProgram([w]), true);
+      await repo.saveSettings(
+        c.state.settings.copyWith(
+          hasSeenHomeTour: true,
+          hasSeenWorkoutTour: true,
+        ),
+      );
+      await c.load();
       await tester.pumpWidget(GimyApp(controller: c));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));

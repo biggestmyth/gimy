@@ -77,7 +77,35 @@ void main() {
     temp.deleteSync(recursive: true);
   });
 
-  for (final version in [1, 2]) {
+  test('SQLite persists and resets both tutorial flags', () async {
+    final temp = Directory.systemTemp.createTempSync('gimy-tours-');
+    final path = '${temp.path}/tours.db';
+    var repo = SqliteGimyRepository(path: path, factory: databaseFactoryFfi);
+    var controller = GimyController(repo);
+    await controller.load();
+
+    expect(controller.state.settings.hasSeenHomeTour, false);
+    expect(controller.state.settings.hasSeenWorkoutTour, false);
+    expect(await controller.completeHomeTour(), true);
+    expect(await controller.completeWorkoutTour(), true);
+    await repo.close();
+    controller.dispose();
+
+    repo = SqliteGimyRepository(path: path, factory: databaseFactoryFfi);
+    controller = GimyController(repo);
+    await controller.load();
+    expect(controller.state.settings.hasSeenHomeTour, true);
+    expect(controller.state.settings.hasSeenWorkoutTour, true);
+    expect(await controller.replayTours(), true);
+    expect(controller.state.settings.hasSeenHomeTour, false);
+    expect(controller.state.settings.hasSeenWorkoutTour, false);
+
+    await repo.close();
+    controller.dispose();
+    temp.deleteSync(recursive: true);
+  });
+
+  for (final version in [1, 2, 3]) {
     test(
       'real schema v$version migration preserves old program/history/active draft/settings',
       () async {
@@ -101,7 +129,7 @@ void main() {
               ]) {
                 await db.execute(sql);
               }
-              if (version == 2) {
+              if (version >= 2) {
                 await db.execute(
                   "ALTER TABLE settings ADD COLUMN language_code TEXT NOT NULL DEFAULT 'en'",
                 );
@@ -113,6 +141,11 @@ void main() {
                 );
                 await db.execute(
                   "ALTER TABLE session_set ADD COLUMN stages_json TEXT NOT NULL DEFAULT '[]'",
+                );
+              }
+              if (version >= 3) {
+                await db.execute(
+                  "ALTER TABLE session_exercise ADD COLUMN snapshot_json TEXT NOT NULL DEFAULT '{}'",
                 );
               }
             },
@@ -243,7 +276,9 @@ void main() {
           DateTime.parse('2026-10-19T18:02:00.000'),
         );
         expect(data.settings.restSeconds, 120);
-        expect(await (await repo.database).getVersion(), 3);
+        expect(data.settings.hasSeenHomeTour, false);
+        expect(data.settings.hasSeenWorkoutTour, false);
+        expect(await (await repo.database).getVersion(), 4);
         await repo.close();
         temp.deleteSync(recursive: true);
       },

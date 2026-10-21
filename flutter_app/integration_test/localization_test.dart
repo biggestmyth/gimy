@@ -52,6 +52,9 @@ void main() {
     await tester.tap(find.text('Finish setup'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Your next workout'), findsOneWidget);
+    await tester.tap(find.text('Skip tutorial'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Language'));
@@ -72,6 +75,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('۲ حرکت · ۴ ست'), findsOneWidget);
     await tester.tap(find.text('شروع تمرین'));
+    await tester.pumpAndSettle();
+    expect(find.text('وزنه را تنظیم کنید'), findsOneWidget);
+    await tester.tap(find.text('رد کردن راهنما'));
     await tester.pumpAndSettle();
     expect(
       tester.getCenter(find.byKey(const Key('weight-wheel'))).dx,

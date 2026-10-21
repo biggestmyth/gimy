@@ -7,9 +7,23 @@ import '../../core/widgets.dart';
 import '../../l10n/l10n.dart';
 import '../workout_session/session_page.dart';
 
+class HomeTourTargets {
+  HomeTourTargets()
+    : nextWorkout = GlobalKey(),
+      startWorkout = GlobalKey(),
+      skipWorkout = GlobalKey(),
+      chooseWorkout = GlobalKey();
+
+  final GlobalKey nextWorkout;
+  final GlobalKey startWorkout;
+  final GlobalKey skipWorkout;
+  final GlobalKey chooseWorkout;
+}
+
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.controller});
+  const HomePage({super.key, required this.controller, this.tourTargets});
   final GimyController controller;
+  final HomeTourTargets? tourTargets;
   Future<void> open(BuildContext context) => Navigator.push(
     context,
     MaterialPageRoute(builder: (_) => SessionPage(controller: controller)),
@@ -109,6 +123,7 @@ class HomePage extends StatelessWidget {
                   ],
                 ),
                 Padding(
+                  key: tourTargets?.nextWorkout,
                   padding: const EdgeInsets.symmetric(vertical: 44),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,19 +202,22 @@ class HomePage extends StatelessWidget {
                 Column(
                   children: [
                     ErrorBanner(controller.error),
-                    FilledButton(
-                      key: const Key('start-workout'),
-                      onPressed: controller.busy
-                          ? null
-                          : () => draft != null
-                                ? open(context)
-                                : start(context, next, true),
-                      child: Text(
-                        draft != null
-                            ? draft.readyToFinish
-                                  ? l10n.reviewAndSaveWorkout
-                                  : l10n.resumeWorkout
-                            : l10n.startWorkout,
+                    KeyedSubtree(
+                      key: tourTargets?.startWorkout,
+                      child: FilledButton(
+                        key: const Key('start-workout'),
+                        onPressed: controller.busy
+                            ? null
+                            : () => draft != null
+                                  ? open(context)
+                                  : start(context, next, true),
+                        child: Text(
+                          draft != null
+                              ? draft.readyToFinish
+                                    ? l10n.reviewAndSaveWorkout
+                                    : l10n.resumeWorkout
+                              : l10n.startWorkout,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -207,19 +225,25 @@ class HomePage extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: TextButton(
-                              onPressed: controller.busy
-                                  ? null
-                                  : controller.skipSuggested,
-                              child: Text(l10n.skipWorkout),
+                            child: KeyedSubtree(
+                              key: tourTargets?.skipWorkout,
+                              child: TextButton(
+                                onPressed: controller.busy
+                                    ? null
+                                    : controller.skipSuggested,
+                                child: Text(l10n.skipWorkout),
+                              ),
                             ),
                           ),
                           Expanded(
-                            child: TextButton(
-                              onPressed: controller.busy
-                                  ? null
-                                  : () => choose(context),
-                              child: Text(l10n.chooseAnother),
+                            child: KeyedSubtree(
+                              key: tourTargets?.chooseWorkout,
+                              child: TextButton(
+                                onPressed: controller.busy
+                                    ? null
+                                    : () => choose(context),
+                                child: Text(l10n.chooseAnother),
+                              ),
                             ),
                           ),
                         ],

@@ -34,6 +34,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get next => 'Next';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get skipTutorial => 'Skip tutorial';
+
+  @override
+  String tutorialStep(String current, String total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get homeTourNextTitle => 'Your next workout';
+
+  @override
+  String get homeTourNextBody =>
+      'Gimy follows your program in order and keeps the next workout ready here.';
+
+  @override
+  String get homeTourStartTitle => 'Start workout';
+
+  @override
+  String get homeTourStartBody =>
+      'Open the set logger and begin the workout shown above.';
+
+  @override
+  String get homeTourSkipTitle => 'Skip this workout';
+
+  @override
+  String get homeTourSkipBody =>
+      'Move to the next workout in your rotation without logging a session.';
+
+  @override
+  String get homeTourChooseTitle => 'Choose another workout';
+
+  @override
+  String get homeTourChooseBody =>
+      'Train a different workout without changing your program order.';
+
+  @override
+  String get homeTourHistoryTitle => 'History';
+
+  @override
+  String get homeTourHistoryBody =>
+      'Review completed workouts and every recorded set.';
+
+  @override
+  String get homeTourStatsTitle => 'Stats';
+
+  @override
+  String get homeTourStatsBody =>
+      'See your training totals, streak, volume and personal bests.';
+
+  @override
+  String get homeTourSettingsTitle => 'Settings';
+
+  @override
+  String get homeTourSettingsBody =>
+      'Edit your program, rest timer, language and tutorials here.';
+
+  @override
+  String get workoutTourWeightTitle => 'Set the weight';
+
+  @override
+  String get workoutTourWeightBody =>
+      'Swipe up or down to choose the weight you actually used.';
+
+  @override
+  String get workoutTourRepsTitle => 'Set the reps';
+
+  @override
+  String get workoutTourRepsBody =>
+      'Swipe to record the repetitions you completed.';
+
+  @override
+  String get workoutTourCompleteTitle => 'Complete the set';
+
+  @override
+  String get workoutTourCompleteBody =>
+      'Save these values and move to the next set or rest period.';
+
+  @override
+  String get workoutTourSkipTitle => 'Skip a set or exercise';
+
+  @override
+  String get workoutTourSkipBody =>
+      'Tap to skip this set. Hold for a moment to skip the whole exercise.';
+
+  @override
+  String get workoutTourProgressTitle => 'Workout progress';
+
+  @override
+  String get workoutTourProgressBody =>
+      'This line shows how far you are through all planned sets and stages.';
+
+  @override
   String get loadError => 'Could not open your local data. Please retry.';
 
   @override
@@ -349,6 +450,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get language => 'Language';
+
+  @override
+  String get replayTutorial => 'Replay tutorial';
+
+  @override
+  String get replayTutorialHint => 'Show the Home and workout guides again.';
+
+  @override
+  String get tutorialReset => 'Tutorials will appear again.';
 
   @override
   String get english => 'English';

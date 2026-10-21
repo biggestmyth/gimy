@@ -66,8 +66,14 @@ void main() {
         'Leg day',
         'Chest day',
       ]);
+      expect(find.text('Your next workout'), findsOneWidget);
+      await tester.tap(find.text('Skip tutorial'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Start workout'));
       await tester.tap(find.text('Start workout'));
+      await tester.pumpAndSettle();
+      expect(find.text('Set the weight'), findsOneWidget);
+      await tester.tap(find.text('Skip tutorial'));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNothing);
       final wheels = tester
