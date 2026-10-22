@@ -1451,6 +1451,12 @@ abstract class AppLocalizations {
   /// **'Skip set'**
   String get skipSet;
 
+  /// No description provided for @sendItNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it next'**
+  String get sendItNext;
+
   /// No description provided for @skipHintStage.
   ///
   /// In en, this message translates to:

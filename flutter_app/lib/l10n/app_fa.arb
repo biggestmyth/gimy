@@ -223,6 +223,7 @@
   "completeSet": "ثبت ست",
   "skipStage": "رد کردن مرحله",
   "skipSet": "رد کردن ست",
+  "sendItNext": "دفعه بعد",
   "skipHintStage": "برای رد کردن مرحله بزن · برای رد کردن حرکت نگه دار",
   "skipHintSet": "برای رد کردن ست بزن · برای رد کردن حرکت نگه دار",
   "holdToSkipExercise": "{label}. برای رد کردن حرکت نگه دار.",

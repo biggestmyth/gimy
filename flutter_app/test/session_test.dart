@@ -155,4 +155,99 @@ void main() {
     expect(await restarted.logSet(60, 8), true);
     expect(restarted.state.draft!.readyToFinish, true);
   });
+
+  group('send it next', () {
+    Workout threeExerciseWorkout({bool grouped = false}) => Workout(
+      id: 'w',
+      name: 'Workout',
+      exercises: [
+        ProgramExercise(
+          id: 'a',
+          name: 'A',
+          sets: 2,
+          reps: 10,
+          weight: 40,
+          supersetGroupId: grouped ? 'group' : null,
+        ),
+        ProgramExercise(
+          id: 'b',
+          name: 'B',
+          sets: 2,
+          reps: 10,
+          weight: 40,
+          supersetGroupId: grouped ? 'group' : null,
+        ),
+        const ProgramExercise(
+          id: 'c',
+          name: 'C',
+          sets: 2,
+          reps: 10,
+          weight: 40,
+        ),
+      ],
+    );
+
+    test('pure reorder preserves completed sets and supports repeats', () {
+      final program = threeExerciseWorkout();
+      var session = beginSession(
+        program,
+        followsRotation: true,
+        now: DateTime(2026, 10, 22),
+      );
+      session = recordSet(
+        session,
+        weight: 42.5,
+        reps: 8,
+        skip: false,
+        skipExercise: false,
+        settings: const AppSettings(restEnabled: false),
+        now: DateTime(2026, 10, 22),
+      );
+
+      session = deferCurrentExercise(session);
+      expect(session.exercises.map((log) => log.exercise.id), ['b', 'a', 'c']);
+      expect(session.current.exercise.id, 'b');
+      expect(session.exercises[1].sets.single.weight, 42.5);
+
+      session = deferCurrentExercise(session);
+      expect(session.exercises.map((log) => log.exercise.id), ['a', 'b', 'c']);
+      expect(session.current.exercise.id, 'a');
+      expect(session.setNumber, 2);
+      expect(program.exercises.map((exercise) => exercise.id), ['a', 'b', 'c']);
+    });
+
+    test('moves the whole current superset and disables at the end', () {
+      final session = beginSession(
+        threeExerciseWorkout(grouped: true),
+        followsRotation: false,
+        now: DateTime(2026, 10, 22),
+      );
+
+      final moved = deferCurrentExercise(session);
+      expect(moved.exercises.map((log) => log.exercise.id), ['c', 'a', 'b']);
+      expect(moved.current.exercise.id, 'c');
+      expect(canDeferCurrentExercise(moved), true);
+
+      final last = moved.copyWith(exerciseIndex: 2);
+      expect(canDeferCurrentExercise(last), false);
+      expect(identical(deferCurrentExercise(last), last), true);
+    });
+
+    test('controller only changes the active session snapshot', () async {
+      final program = threeExerciseWorkout();
+      final repo = MemoryRepository(LocalState(workouts: [program]));
+      final controller = GimyController(repo);
+      await controller.load();
+      await controller.start(program, followsRotation: true);
+
+      expect(await controller.sendItNext(), true);
+      expect(controller.state.draft!.current.exercise.id, 'b');
+      expect(controller.state.workouts.single.exercises.map((e) => e.id), [
+        'a',
+        'b',
+        'c',
+      ]);
+      expect(controller.state.settings.nextWorkoutIndex, 0);
+    });
+  });
 }

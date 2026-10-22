@@ -779,6 +779,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get skipSet => 'رد کردن ست';
 
   @override
+  String get sendItNext => 'دفعه بعد';
+
+  @override
   String get skipHintStage =>
       'برای رد کردن مرحله بزن · برای رد کردن حرکت نگه دار';
 

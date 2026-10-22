@@ -255,6 +255,7 @@
   "completeSet": "Complete set",
   "skipStage": "Skip stage",
   "skipSet": "Skip set",
+  "sendItNext": "Send it next",
   "skipHintStage": "Tap to skip stage · hold to skip exercise",
   "skipHintSet": "Tap to skip set · hold to skip exercise",
   "holdToSkipExercise": "{label}. Hold to skip exercise.",

@@ -779,6 +779,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skipSet => 'Skip set';
 
   @override
+  String get sendItNext => 'Send it next';
+
+  @override
   String get skipHintStage => 'Tap to skip stage · hold to skip exercise';
 
   @override

@@ -49,6 +49,60 @@ Iterable<({int exercise, int set, int stage})> _schedule(
   }
 }
 
+({int exercise, int set, int stage})? _nextAction(List<ExerciseLog> logs) =>
+    _schedule(logs).where((action) {
+      final set = logs[action.exercise].sets
+          .where((value) => value.number == action.set)
+          .firstOrNull;
+      return set == null ||
+          !set.effectiveStages.any((stage) => stage.number == action.stage);
+    }).firstOrNull;
+
+({int start, int end}) _exerciseBlock(List<ExerciseLog> exercises, int index) {
+  final group = exercises[index].exercise.supersetGroupId;
+  if (group == null) return (start: index, end: index + 1);
+  var start = index;
+  var end = index + 1;
+  while (start > 0 && exercises[start - 1].exercise.supersetGroupId == group) {
+    start--;
+  }
+  while (end < exercises.length &&
+      exercises[end].exercise.supersetGroupId == group) {
+    end++;
+  }
+  return (start: start, end: end);
+}
+
+/// Whether the current exercise (or its whole superset) has a following block.
+bool canDeferCurrentExercise(WorkoutSession session) {
+  if (session.readyToFinish || session.finishedAt != null) return false;
+  return _exerciseBlock(session.exercises, session.exerciseIndex).end <
+      session.exercises.length;
+}
+
+/// Moves the current exercise block behind the block that follows it.
+///
+/// This only changes the live session snapshot. Completed sets move with their
+/// exercise and the schedule cursor is derived again from those logs.
+WorkoutSession deferCurrentExercise(WorkoutSession session) {
+  if (!canDeferCurrentExercise(session)) return session;
+  final exercises = session.exercises;
+  final current = _exerciseBlock(exercises, session.exerciseIndex);
+  final next = _exerciseBlock(exercises, current.end);
+  final reordered = <ExerciseLog>[
+    ...exercises.take(current.start),
+    ...exercises.getRange(current.end, next.end),
+    ...exercises.getRange(current.start, current.end),
+    ...exercises.skip(next.end),
+  ];
+  final action = _nextAction(reordered);
+  return session.copyWith(
+    exercises: List.unmodifiable(reordered),
+    exerciseIndex: action?.exercise ?? reordered.length,
+    clearRest: true,
+  );
+}
+
 WorkoutSession recordStage(
   WorkoutSession session, {
   required double weight,
@@ -130,13 +184,7 @@ WorkoutSession recordStage(
     skipped: current.skipped || skipExercise,
     sets: List.unmodifiable(logs),
   );
-  final next = _schedule(exercises).where((action) {
-    final set = exercises[action.exercise].sets
-        .where((s) => s.number == action.set)
-        .firstOrNull;
-    return set == null ||
-        !set.effectiveStages.any((s) => s.number == action.stage);
-  }).firstOrNull;
+  final next = _nextAction(exercises);
   final last = next == null;
   final setComplete = stages.length >= expectedStages;
   final sameRound =
@@ -238,12 +286,7 @@ WorkoutSession recordTimedSet(
     skipped: current.skipped || skipExercise,
     sets: List.unmodifiable(logs),
   );
-  final next = _schedule(exercises).where((action) {
-    final set = exercises[action.exercise].sets
-        .where((value) => value.number == action.set)
-        .firstOrNull;
-    return set == null;
-  }).firstOrNull;
+  final next = _nextAction(exercises);
   final last = next == null;
   final sameRound =
       !last &&

@@ -168,6 +168,13 @@ class GimyController extends ChangeNotifier {
       ),
     );
   });
+  Future<bool> sendItNext() => _run(() async {
+    final draft = state.draft;
+    if (draft == null || !canDeferCurrentExercise(draft)) {
+      throw StateError('No exercise to defer.');
+    }
+    await repository.saveDraft(deferCurrentExercise(draft));
+  });
   Future<bool> skipRest() =>
       _run(() => repository.saveDraft(state.draft!.copyWith(clearRest: true)));
   Future<bool> addRest() => _run(() async {

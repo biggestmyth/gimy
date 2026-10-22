@@ -7,6 +7,7 @@ import '../../core/app_controller.dart';
 import '../../core/coach_mark_tour.dart';
 import '../../core/localization.dart';
 import '../../core/models.dart';
+import '../../core/session_logic.dart';
 import '../../core/widgets.dart';
 import '../../l10n/l10n.dart';
 
@@ -235,6 +236,8 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                             targetSeconds: exercise.defaultDurationSeconds!,
                             enabled: !controller.busy,
                             now: controller.now,
+                            canSendNext: canDeferCurrentExercise(session),
+                            onSendNext: controller.sendItNext,
                             onComplete: controller.logTimedSet,
                             onSkip: (actual, wholeExercise) async {
                               final success = await controller.logTimedSet(
@@ -261,6 +264,8 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                             initialWeight: session.initialWeight,
                             initialReps: session.initialReps,
                             enabled: !controller.busy,
+                            canSendNext: canDeferCurrentExercise(session),
+                            onSendNext: controller.sendItNext,
                             onComplete: (weight, reps) =>
                                 controller.logSet(weight, reps),
                             onSkip: (weight, reps, wholeExercise) async {
@@ -477,6 +482,8 @@ class TimedSetInput extends StatefulWidget {
     required this.now,
     required this.onComplete,
     required this.onSkip,
+    this.canSendNext = false,
+    this.onSendNext,
   });
 
   final ExerciseType exerciseType;
@@ -486,6 +493,8 @@ class TimedSetInput extends StatefulWidget {
   final Future<bool> Function(int actualDurationSeconds) onComplete;
   final Future<void> Function(int actualDurationSeconds, bool wholeExercise)
   onSkip;
+  final bool canSendNext;
+  final VoidCallback? onSendNext;
 
   @override
   State<TimedSetInput> createState() => _TimedSetInputState();
@@ -615,11 +624,25 @@ class _TimedSetInputState extends State<TimedSetInput> {
         ),
       ),
       const SizedBox(height: 12),
-      HoldSkip(
-        label: context.l10n.skipSet,
-        enabled: widget.enabled && !completing,
-        onTap: () => widget.onSkip(measuredSeconds, false),
-        onHold: () => widget.onSkip(measuredSeconds, true),
+      Row(
+        children: [
+          Expanded(
+            child: HoldSkip(
+              label: context.l10n.skipSet,
+              enabled: widget.enabled && !completing,
+              onTap: () => widget.onSkip(measuredSeconds, false),
+              onHold: () => widget.onSkip(measuredSeconds, true),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _SendNextButton(
+              visible: widget.canSendNext,
+              enabled: widget.enabled && !completing,
+              onPressed: widget.onSendNext,
+            ),
+          ),
+        ],
       ),
       const SizedBox(height: 4),
       Text(
@@ -640,6 +663,8 @@ class SetInput extends StatefulWidget {
     required this.onSkip,
     this.isDropStage = false,
     this.tourTargets,
+    this.canSendNext = false,
+    this.onSendNext,
   });
   final bool isDropStage;
   final double initialWeight;
@@ -648,6 +673,8 @@ class SetInput extends StatefulWidget {
   final Future<bool> Function(double, int) onComplete;
   final Future<void> Function(double, int, bool) onSkip;
   final WorkoutTourTargets? tourTargets;
+  final bool canSendNext;
+  final VoidCallback? onSendNext;
   @override
   State<SetInput> createState() => _SetInputState();
 }
@@ -718,16 +745,30 @@ class _SetInputState extends State<SetInput> {
         ),
       ),
       const SizedBox(height: 12),
-      _TourTarget(
-        targetKey: widget.tourTargets?.skip,
-        child: HoldSkip(
-          label: widget.isDropStage
-              ? context.l10n.skipStage
-              : context.l10n.skipSet,
-          enabled: widget.enabled,
-          onTap: () => widget.onSkip(weight, reps, false),
-          onHold: () => widget.onSkip(weight, reps, true),
-        ),
+      Row(
+        children: [
+          Expanded(
+            child: _TourTarget(
+              targetKey: widget.tourTargets?.skip,
+              child: HoldSkip(
+                label: widget.isDropStage
+                    ? context.l10n.skipStage
+                    : context.l10n.skipSet,
+                enabled: widget.enabled,
+                onTap: () => widget.onSkip(weight, reps, false),
+                onHold: () => widget.onSkip(weight, reps, true),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _SendNextButton(
+              visible: widget.canSendNext,
+              enabled: widget.enabled,
+              onPressed: widget.onSendNext,
+            ),
+          ),
+        ],
       ),
       const SizedBox(height: 4),
       Text(
@@ -737,6 +778,35 @@ class _SetInputState extends State<SetInput> {
         style: const TextStyle(fontSize: 11, color: subdued),
       ),
     ],
+  );
+}
+
+class _SendNextButton extends StatelessWidget {
+  const _SendNextButton({
+    required this.visible,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  final bool visible;
+  final bool enabled;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !visible,
+    child: Opacity(
+      opacity: visible ? 1 : 0,
+      child: SizedBox(
+        height: 48,
+        child: OutlinedButton.icon(
+          key: const Key('send-it-next'),
+          onPressed: enabled ? onPressed : null,
+          icon: const Icon(Icons.swap_horiz_rounded),
+          label: Text(context.l10n.sendItNext),
+        ),
+      ),
+    ),
   );
 }
 
