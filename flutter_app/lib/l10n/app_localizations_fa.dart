@@ -724,6 +724,17 @@ class AppLocalizationsFa extends AppLocalizations {
       'آخرین حرکت تموم شد — داری به پایان می‌رسی!';
 
   @override
+  String get restOverNotificationTitle => 'استراحت تموم شد';
+
+  @override
+  String readyForExerciseNotificationBody(String exercise) {
+    return 'آماده‌ای برای $exercise؟';
+  }
+
+  @override
+  String get finishStrongNotificationBody => 'محکم ادامه بده!';
+
+  @override
   String get addThirtySeconds => '+۳۰ ثانیه';
 
   @override

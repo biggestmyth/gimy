@@ -1331,6 +1331,24 @@ abstract class AppLocalizations {
   /// **'Last exercise done — almost there!'**
   String get lastExerciseAlmostDone;
 
+  /// No description provided for @restOverNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest over'**
+  String get restOverNotificationTitle;
+
+  /// No description provided for @readyForExerciseNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for {exercise}?'**
+  String readyForExerciseNotificationBody(String exercise);
+
+  /// No description provided for @finishStrongNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish strong!'**
+  String get finishStrongNotificationBody;
+
   /// No description provided for @addThirtySeconds.
   ///
   /// In en, this message translates to:

@@ -26,7 +26,10 @@ class HomePage extends StatelessWidget {
   final HomeTourTargets? tourTargets;
   Future<void> open(BuildContext context) => Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => SessionPage(controller: controller)),
+    MaterialPageRoute(
+      settings: const RouteSettings(name: activeSessionRouteName),
+      builder: (_) => SessionPage(controller: controller),
+    ),
   );
   Future<void> start(
     BuildContext context,

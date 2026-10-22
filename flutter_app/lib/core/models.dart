@@ -236,6 +236,7 @@ class AppSettings {
     this.seenTips = const {},
     this.hasSeenHomeTour = false,
     this.hasSeenWorkoutTour = false,
+    this.hasRequestedNotificationPermission = false,
   });
   final bool restEnabled;
   final int restSeconds;
@@ -245,12 +246,14 @@ class AppSettings {
   final Set<String> seenTips;
   final bool hasSeenHomeTour;
   final bool hasSeenWorkoutTour;
+  final bool hasRequestedNotificationPermission;
   Map<String, dynamic> toJson() => {
     'languageCode': languageCode,
     'hasChosenLanguage': hasChosenLanguage,
     'seenTips': seenTips.toList(),
     'hasSeenHomeTour': hasSeenHomeTour,
     'hasSeenWorkoutTour': hasSeenWorkoutTour,
+    'hasRequestedNotificationPermission': hasRequestedNotificationPermission,
   };
   AppSettings copyWith({
     bool? restEnabled,
@@ -261,6 +264,7 @@ class AppSettings {
     Set<String>? seenTips,
     bool? hasSeenHomeTour,
     bool? hasSeenWorkoutTour,
+    bool? hasRequestedNotificationPermission,
   }) => AppSettings(
     restEnabled: restEnabled ?? this.restEnabled,
     restSeconds: restSeconds ?? this.restSeconds,
@@ -270,6 +274,9 @@ class AppSettings {
     seenTips: seenTips ?? this.seenTips,
     hasSeenHomeTour: hasSeenHomeTour ?? this.hasSeenHomeTour,
     hasSeenWorkoutTour: hasSeenWorkoutTour ?? this.hasSeenWorkoutTour,
+    hasRequestedNotificationPermission:
+        hasRequestedNotificationPermission ??
+        this.hasRequestedNotificationPermission,
   );
 }
 

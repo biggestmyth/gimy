@@ -723,6 +723,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lastExerciseAlmostDone => 'Last exercise done — almost there!';
 
   @override
+  String get restOverNotificationTitle => 'Rest over';
+
+  @override
+  String readyForExerciseNotificationBody(String exercise) {
+    return 'Ready for $exercise?';
+  }
+
+  @override
+  String get finishStrongNotificationBody => 'Finish strong!';
+
+  @override
   String get addThirtySeconds => '+30 sec';
 
   @override

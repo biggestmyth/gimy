@@ -1,15 +1,21 @@
 import 'package:flutter/foundation.dart';
 
 import 'models.dart';
+import 'rest_alerts.dart';
 import 'session_logic.dart';
 import 'storage.dart';
 import '../features/settings/rest_duration.dart';
 
 class GimyController extends ChangeNotifier {
-  GimyController(this.repository, {DateTime Function()? now})
-    : now = now ?? DateTime.now;
+  GimyController(
+    this.repository, {
+    DateTime Function()? now,
+    RestAlertService? restAlerts,
+  }) : now = now ?? DateTime.now,
+       restAlerts = restAlerts ?? const NoopRestAlertService();
   final GimyRepository repository;
   final DateTime Function() now;
+  final RestAlertService restAlerts;
   LocalState state = const LocalState();
   bool loaded = false;
   bool busy = false;
@@ -136,17 +142,17 @@ class GimyController extends ChangeNotifier {
     if (draft == null || draft.remainingRest(now()) > 0) {
       throw StateError('Workout is resting.');
     }
-    await repository.saveDraft(
-      recordSet(
-        draft,
-        weight: weight,
-        reps: reps,
-        skip: skip,
-        skipExercise: skipExercise,
-        settings: state.settings,
-        now: now(),
-      ),
+    final next = recordSet(
+      draft,
+      weight: weight,
+      reps: reps,
+      skip: skip,
+      skipExercise: skipExercise,
+      settings: state.settings,
+      now: now(),
     );
+    await repository.saveDraft(next);
+    await _syncRestAlert(next);
   });
   Future<bool> logTimedSet(
     int actualDurationSeconds, {
@@ -157,16 +163,16 @@ class GimyController extends ChangeNotifier {
     if (draft == null || draft.remainingRest(now()) > 0) {
       throw StateError('Workout is resting.');
     }
-    await repository.saveDraft(
-      recordTimedSet(
-        draft,
-        actualDurationSeconds: actualDurationSeconds,
-        skip: skip,
-        skipExercise: skipExercise,
-        settings: state.settings,
-        now: now(),
-      ),
+    final next = recordTimedSet(
+      draft,
+      actualDurationSeconds: actualDurationSeconds,
+      skip: skip,
+      skipExercise: skipExercise,
+      settings: state.settings,
+      now: now(),
     );
+    await repository.saveDraft(next);
+    await _syncRestAlert(next);
   });
   Future<bool> sendItNext() => _run(() async {
     final draft = state.draft;
@@ -175,16 +181,20 @@ class GimyController extends ChangeNotifier {
     }
     await repository.saveDraft(deferCurrentExercise(draft));
   });
-  Future<bool> skipRest() =>
-      _run(() => repository.saveDraft(state.draft!.copyWith(clearRest: true)));
+  Future<bool> skipRest() => _run(() async {
+    await _cancelRestAlert();
+    await repository.saveDraft(state.draft!.copyWith(clearRest: true));
+  });
   Future<bool> addRest() => _run(() async {
     final draft = state.draft!;
     final base = draft.restUntil != null && draft.restUntil!.isAfter(now())
         ? draft.restUntil!
         : now();
-    await repository.saveDraft(
-      draft.copyWith(restUntil: base.add(const Duration(seconds: 30))),
+    final next = draft.copyWith(
+      restUntil: base.add(const Duration(seconds: 30)),
     );
+    await repository.saveDraft(next);
+    await _syncRestAlert(next);
   });
   Future<bool> finish() => _run(() async {
     final session = state.draft!;
@@ -200,6 +210,41 @@ class GimyController extends ChangeNotifier {
   void _validateLanguage(String code) {
     if (code != 'en' && code != 'fa') {
       throw ArgumentError.value(code, 'code', 'Unsupported language');
+    }
+  }
+
+  Future<void> _syncRestAlert(WorkoutSession session) async {
+    final deadline = session.restUntil;
+    if (deadline == null || session.readyToFinish) {
+      await _cancelRestAlert();
+      return;
+    }
+    if (!state.settings.hasRequestedNotificationPermission) {
+      try {
+        await restAlerts.requestPermission();
+      } catch (_) {
+        // Notification denial or platform failures must never block logging.
+      }
+      await repository.saveSettings(
+        state.settings.copyWith(hasRequestedNotificationPermission: true),
+      );
+    }
+    try {
+      await restAlerts.schedule(
+        at: deadline,
+        languageCode: state.settings.languageCode,
+        nextExerciseName: session.current.exercise.name,
+      );
+    } catch (_) {
+      // The in-app timer and haptics continue even when alerts are unavailable.
+    }
+  }
+
+  Future<void> _cancelRestAlert() async {
+    try {
+      await restAlerts.cancel();
+    } catch (_) {
+      // Cancellation failures must not make the active session unusable.
     }
   }
 }

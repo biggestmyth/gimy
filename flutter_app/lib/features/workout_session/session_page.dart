@@ -11,6 +11,8 @@ import '../../core/session_logic.dart';
 import '../../core/widgets.dart';
 import '../../l10n/l10n.dart';
 
+const activeSessionRouteName = '/active-session';
+
 class WorkoutTourTargets {
   WorkoutTourTargets()
     : weight = GlobalKey(),
@@ -35,14 +37,35 @@ class SessionPage extends StatefulWidget {
 
 class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
   Timer? ticker;
+  int? previousRestSeconds;
+  bool suppressRestFeedback = false;
   final tourTargets = WorkoutTourTargets();
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    ticker = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (mounted) setState(() {});
-    });
+    ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final session = widget.controller.state.draft;
+    final rest = session?.remainingRest(widget.controller.now()) ?? 0;
+    if (previousRestSeconds != null && previousRestSeconds! > 0 && rest == 0) {
+      if (!suppressRestFeedback) unawaited(_playRestFinishedHaptics());
+      suppressRestFeedback = false;
+    }
+    previousRestSeconds = rest;
+    setState(() {});
+  }
+
+  Future<void> _playRestFinishedHaptics() async {
+    for (var burst = 0; burst < 3; burst++) {
+      await HapticFeedback.mediumImpact();
+      if (burst < 2) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
   }
 
   @override
@@ -350,7 +373,11 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
               child: FilledButton(
                 onPressed: widget.controller.busy
                     ? null
-                    : widget.controller.skipRest,
+                    : () async {
+                        suppressRestFeedback = true;
+                        final success = await widget.controller.skipRest();
+                        if (!success) suppressRestFeedback = false;
+                      },
                 child: Text(context.l10n.skipRest),
               ),
             ),
