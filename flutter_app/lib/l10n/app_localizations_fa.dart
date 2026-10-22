@@ -454,6 +454,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get language => 'زبان';
 
   @override
+  String get chooseLanguage => 'زبانت را انتخاب کن';
+
+  @override
   String get replayTutorial => 'نمایش دوباره راهنما';
 
   @override

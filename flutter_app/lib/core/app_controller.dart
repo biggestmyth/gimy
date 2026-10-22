@@ -69,7 +69,16 @@ class GimyController extends ChangeNotifier {
     );
   });
   Future<bool> changeLanguage(String code) => _run(() async {
-    await repository.saveSettings(state.settings.copyWith(languageCode: code));
+    _validateLanguage(code);
+    await repository.saveSettings(
+      state.settings.copyWith(languageCode: code, hasChosenLanguage: true),
+    );
+  });
+  Future<bool> chooseInitialLanguage(String code) => _run(() async {
+    _validateLanguage(code);
+    await repository.saveSettings(
+      state.settings.copyWith(languageCode: code, hasChosenLanguage: true),
+    );
   });
   Future<bool> markTipSeen(String tip) => _run(() async {
     await repository.saveSettings(
@@ -156,4 +165,10 @@ class GimyController extends ChangeNotifier {
         : state.settings;
     await repository.finish(session, settings);
   });
+
+  void _validateLanguage(String code) {
+    if (code != 'en' && code != 'fa') {
+      throw ArgumentError.value(code, 'code', 'Unsupported language');
+    }
+  }
 }

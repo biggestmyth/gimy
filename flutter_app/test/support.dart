@@ -20,17 +20,21 @@ class MemoryRepository implements GimyRepository {
   MemoryRepository([
     LocalState initial = const LocalState(),
     bool showTours = false,
-  ]) : state = showTours
-           ? initial
-           : LocalState(
-               workouts: initial.workouts,
-               settings: initial.settings.copyWith(
-                 hasSeenHomeTour: true,
-                 hasSeenWorkoutTour: true,
-               ),
-               draft: initial.draft,
-               history: initial.history,
-             );
+    bool showLanguagePicker = false,
+  ]) : state = LocalState(
+         workouts: initial.workouts,
+         settings: initial.settings.copyWith(
+           hasChosenLanguage: showLanguagePicker
+               ? initial.settings.hasChosenLanguage
+               : true,
+           hasSeenHomeTour: showTours ? initial.settings.hasSeenHomeTour : true,
+           hasSeenWorkoutTour: showTours
+               ? initial.settings.hasSeenWorkoutTour
+               : true,
+         ),
+         draft: initial.draft,
+         history: initial.history,
+       );
   LocalState state;
   bool fail = false;
   Future<void> check() async {

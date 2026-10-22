@@ -207,6 +207,7 @@ class AppSettings {
     this.restSeconds = 90,
     this.nextWorkoutIndex = 0,
     this.languageCode = 'en',
+    this.hasChosenLanguage = false,
     this.seenTips = const {},
     this.hasSeenHomeTour = false,
     this.hasSeenWorkoutTour = false,
@@ -215,11 +216,13 @@ class AppSettings {
   final int restSeconds;
   final int nextWorkoutIndex;
   final String languageCode;
+  final bool hasChosenLanguage;
   final Set<String> seenTips;
   final bool hasSeenHomeTour;
   final bool hasSeenWorkoutTour;
   Map<String, dynamic> toJson() => {
     'languageCode': languageCode,
+    'hasChosenLanguage': hasChosenLanguage,
     'seenTips': seenTips.toList(),
     'hasSeenHomeTour': hasSeenHomeTour,
     'hasSeenWorkoutTour': hasSeenWorkoutTour,
@@ -229,6 +232,7 @@ class AppSettings {
     int? restSeconds,
     int? nextWorkoutIndex,
     String? languageCode,
+    bool? hasChosenLanguage,
     Set<String>? seenTips,
     bool? hasSeenHomeTour,
     bool? hasSeenWorkoutTour,
@@ -237,6 +241,7 @@ class AppSettings {
     restSeconds: restSeconds ?? this.restSeconds,
     nextWorkoutIndex: nextWorkoutIndex ?? this.nextWorkoutIndex,
     languageCode: languageCode ?? this.languageCode,
+    hasChosenLanguage: hasChosenLanguage ?? this.hasChosenLanguage,
     seenTips: seenTips ?? this.seenTips,
     hasSeenHomeTour: hasSeenHomeTour ?? this.hasSeenHomeTour,
     hasSeenWorkoutTour: hasSeenWorkoutTour ?? this.hasSeenWorkoutTour,

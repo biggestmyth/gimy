@@ -22,7 +22,7 @@ class SqliteGimyRepository implements GimyRepository {
       _database ??= await factory.openDatabase(
         path ?? '${await getDatabasesPath()}/gimy_v1.db',
         options: OpenDatabaseOptions(
-          version: 4,
+          version: 5,
           onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
           onCreate: (db, version) async {
             await db.execute('CREATE TABLE local_user (id TEXT PRIMARY KEY)');
@@ -36,7 +36,7 @@ class SqliteGimyRepository implements GimyRepository {
               'CREATE TABLE exercise (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL REFERENCES workout(id) ON DELETE CASCADE, name TEXT NOT NULL, order_index INTEGER NOT NULL, default_sets INTEGER NOT NULL CHECK(default_sets >= 1), default_reps INTEGER NOT NULL CHECK(default_reps >= 1), default_weight REAL NOT NULL CHECK(default_weight >= 0), advanced_json TEXT NOT NULL DEFAULT \'{}\')',
             );
             await db.execute(
-              'CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), rest_enabled INTEGER NOT NULL, rest_seconds INTEGER NOT NULL, next_workout_index INTEGER NOT NULL, language_code TEXT NOT NULL DEFAULT \'en\', seen_tips TEXT NOT NULL DEFAULT \'[]\', has_seen_home_tour INTEGER NOT NULL DEFAULT 0, has_seen_workout_tour INTEGER NOT NULL DEFAULT 0)',
+              'CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), rest_enabled INTEGER NOT NULL, rest_seconds INTEGER NOT NULL, next_workout_index INTEGER NOT NULL, language_code TEXT NOT NULL DEFAULT \'en\', has_chosen_language INTEGER NOT NULL DEFAULT 0, seen_tips TEXT NOT NULL DEFAULT \'[]\', has_seen_home_tour INTEGER NOT NULL DEFAULT 0, has_seen_workout_tour INTEGER NOT NULL DEFAULT 0)',
             );
             await db.execute(
               'CREATE TABLE active_session (id INTEGER PRIMARY KEY CHECK(id = 1), snapshot TEXT NOT NULL)',
@@ -85,6 +85,15 @@ class SqliteGimyRepository implements GimyRepository {
                 'ALTER TABLE settings ADD COLUMN has_seen_workout_tour INTEGER NOT NULL DEFAULT 0',
               );
             }
+            if (oldVersion < 5) {
+              await db.execute(
+                'ALTER TABLE settings ADD COLUMN has_chosen_language INTEGER NOT NULL DEFAULT 1',
+              );
+              await db.update('settings', {
+                'has_chosen_language': 1,
+                'language_code': 'en',
+              });
+            }
           },
         ),
       );
@@ -99,6 +108,7 @@ class SqliteGimyRepository implements GimyRepository {
       'rest_seconds': settings.restSeconds,
       'next_workout_index': settings.nextWorkoutIndex,
       'language_code': settings.languageCode,
+      'has_chosen_language': settings.hasChosenLanguage ? 1 : 0,
       'seen_tips': jsonEncode(settings.seenTips.toList()),
       'has_seen_home_tour': settings.hasSeenHomeTour ? 1 : 0,
       'has_seen_workout_tour': settings.hasSeenWorkoutTour ? 1 : 0,
@@ -146,6 +156,7 @@ class SqliteGimyRepository implements GimyRepository {
           ? 0
           : (s['next_workout_index'] as int) % workouts.length,
       languageCode: s['language_code'] as String? ?? 'en',
+      hasChosenLanguage: s['has_chosen_language'] == 1,
       seenTips: {
         ...((jsonDecode(s['seen_tips'] as String? ?? '[]') as List)
             .cast<String>()),

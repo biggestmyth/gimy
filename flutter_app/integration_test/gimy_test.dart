@@ -23,6 +23,8 @@ void main() {
       await controller.load();
       await tester.pumpWidget(GimyApp(controller: controller));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('initial-language-en')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
       final picker = tester.widget<CupertinoPicker>(

@@ -130,6 +130,7 @@
   "finishActiveToEdit": "برای ویرایش، تمرین فعال را تمام کن.",
   "programSummary": "{count} تمرین · ویرایش نام، ترتیب و ست‌ها",
   "language": "زبان",
+  "chooseLanguage": "زبانت را انتخاب کن",
   "replayTutorial": "نمایش دوباره راهنما",
   "replayTutorialHint": "راهنمای خانه و ثبت تمرین را دوباره نشان بده.",
   "tutorialReset": "راهنماها دوباره نمایش داده می‌شوند.",

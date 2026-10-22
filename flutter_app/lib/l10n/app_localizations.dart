@@ -883,6 +883,12 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get language;
 
+  /// No description provided for @chooseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language'**
+  String get chooseLanguage;
+
   /// No description provided for @replayTutorial.
   ///
   /// In en, this message translates to:

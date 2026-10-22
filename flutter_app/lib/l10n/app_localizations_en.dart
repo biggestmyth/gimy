@@ -455,6 +455,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get language => 'Language';
 
   @override
+  String get chooseLanguage => 'Choose your language';
+
+  @override
   String get replayTutorial => 'Replay tutorial';
 
   @override

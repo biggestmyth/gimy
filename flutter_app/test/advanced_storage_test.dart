@@ -12,6 +12,20 @@ import 'support.dart';
 
 void main() {
   sqfliteFfiInit();
+  test('fresh SQLite database requires an initial language choice', () async {
+    final temp = Directory.systemTemp.createTempSync('gimy-language-fresh-');
+    final path = '${temp.path}/fresh.db';
+    final repo = SqliteGimyRepository(path: path, factory: databaseFactoryFfi);
+
+    final data = await repo.load();
+
+    expect(data.settings.hasChosenLanguage, false);
+    expect(data.settings.languageCode, 'en');
+    expect(await (await repo.database).getVersion(), 5);
+    await repo.close();
+    temp.deleteSync(recursive: true);
+  });
+
   test('SQLite preserves advanced program, partial stage, deadline and history snapshot', () async {
     final temp = Directory.systemTemp.createTempSync('gimy-advanced-');
     final path = '${temp.path}/advanced.db';
@@ -105,7 +119,7 @@ void main() {
     temp.deleteSync(recursive: true);
   });
 
-  for (final version in [1, 2, 3]) {
+  for (final version in [1, 2, 3, 4]) {
     test(
       'real schema v$version migration preserves old program/history/active draft/settings',
       () async {
@@ -148,6 +162,14 @@ void main() {
                   "ALTER TABLE session_exercise ADD COLUMN snapshot_json TEXT NOT NULL DEFAULT '{}'",
                 );
               }
+              if (version >= 4) {
+                await db.execute(
+                  'ALTER TABLE settings ADD COLUMN has_seen_home_tour INTEGER NOT NULL DEFAULT 0',
+                );
+                await db.execute(
+                  'ALTER TABLE settings ADD COLUMN has_seen_workout_tour INTEGER NOT NULL DEFAULT 0',
+                );
+              }
             },
           ),
         );
@@ -176,6 +198,7 @@ void main() {
           'rest_enabled': 1,
           'rest_seconds': 120,
           'next_workout_index': 0,
+          if (version >= 2) 'language_code': 'fa',
         });
         const stamp = '2026-10-19T18:00:00.000';
         await db.insert('session', {
@@ -276,9 +299,11 @@ void main() {
           DateTime.parse('2026-10-19T18:02:00.000'),
         );
         expect(data.settings.restSeconds, 120);
+        expect(data.settings.hasChosenLanguage, true);
+        expect(data.settings.languageCode, 'en');
         expect(data.settings.hasSeenHomeTour, false);
         expect(data.settings.hasSeenWorkoutTour, false);
-        expect(await (await repo.database).getVersion(), 4);
+        expect(await (await repo.database).getVersion(), 5);
         await repo.close();
         temp.deleteSync(recursive: true);
       },

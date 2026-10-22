@@ -38,6 +38,7 @@ void main() {
       expect(await c.saveProgram([w]), true);
       await repo.saveSettings(
         c.state.settings.copyWith(
+          hasChosenLanguage: true,
           hasSeenHomeTour: true,
           hasSeenWorkoutTour: true,
         ),

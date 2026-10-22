@@ -9,6 +9,7 @@ import 'core/storage.dart';
 import 'core/widgets.dart';
 import 'features/history/history_page.dart';
 import 'features/home/home_page.dart';
+import 'features/onboarding/language_picker_page.dart';
 import 'features/onboarding/setup_page.dart';
 import 'features/settings/settings_page.dart';
 import 'features/stats/stats_page.dart';
@@ -101,6 +102,9 @@ class GimyApp extends StatelessWidget {
                         ),
                 ),
               );
+            }
+            if (!controller.state.settings.hasChosenLanguage) {
+              return LanguagePickerPage(controller: controller);
             }
             return controller.state.workouts.isEmpty
                 ? SetupPage(controller: controller)

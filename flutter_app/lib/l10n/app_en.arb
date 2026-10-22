@@ -146,6 +146,7 @@
   "programSummary": "{count} workouts · edit names, order & sets",
   "@programSummary": {"placeholders": {"count": {"type": "String"}}},
   "language": "Language",
+  "chooseLanguage": "Choose your language",
   "replayTutorial": "Replay tutorial",
   "replayTutorialHint": "Show the Home and workout guides again.",
   "tutorialReset": "Tutorials will appear again.",
