@@ -184,56 +184,6 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(
-              controller: name,
-              focusNode: nameFocus,
-              maxLength: 100,
-              decoration: editableDecoration(
-                context.l10n.exerciseName,
-                nameFocus,
-              ),
-              validator: (v) => v == null || v.trim().isEmpty
-                  ? context.l10n.enterExerciseName
-                  : null,
-            ),
-            const _FieldDivider(key: Key('exercise-name-divider')),
-            TextFormField(
-              controller: sets,
-              focusNode: setsFocus,
-              keyboardType: TextInputType.number,
-              decoration: editableDecoration(
-                context.l10n.defaultSets,
-                setsFocus,
-              ),
-              validator: (v) => integer(v, 1, 30),
-              onChanged: (_) => setState(() {}),
-            ),
-            const _FieldDivider(key: Key('default-sets-divider')),
-            TextFormField(
-              controller: reps,
-              focusNode: repsFocus,
-              keyboardType: TextInputType.number,
-              decoration: editableDecoration(
-                context.l10n.defaultReps,
-                repsFocus,
-              ),
-              validator: (v) => integer(v, 1, 100),
-            ),
-            const _FieldDivider(key: Key('default-reps-divider')),
-            TextFormField(
-              controller: weight,
-              focusNode: weightFocus,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: editableDecoration(
-                context.l10n.defaultWeightKg,
-                weightFocus,
-                helperText: context.l10n.weightRangeHint,
-              ),
-              validator: validWeight,
-            ),
-            const SizedBox(height: 12),
             ExpansionTile(
               key: const Key('set-options'),
               tilePadding: EdgeInsets.zero,
@@ -378,6 +328,56 @@ class _ExerciseEditorState extends State<ExerciseEditor> {
                   ],
                 ],
               ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: name,
+              focusNode: nameFocus,
+              maxLength: 100,
+              decoration: editableDecoration(
+                context.l10n.exerciseName,
+                nameFocus,
+              ),
+              validator: (v) => v == null || v.trim().isEmpty
+                  ? context.l10n.enterExerciseName
+                  : null,
+            ),
+            const _FieldDivider(key: Key('exercise-name-divider')),
+            TextFormField(
+              controller: sets,
+              focusNode: setsFocus,
+              keyboardType: TextInputType.number,
+              decoration: editableDecoration(
+                context.l10n.defaultSets,
+                setsFocus,
+              ),
+              validator: (v) => integer(v, 1, 30),
+              onChanged: (_) => setState(() {}),
+            ),
+            const _FieldDivider(key: Key('default-sets-divider')),
+            TextFormField(
+              controller: reps,
+              focusNode: repsFocus,
+              keyboardType: TextInputType.number,
+              decoration: editableDecoration(
+                context.l10n.defaultReps,
+                repsFocus,
+              ),
+              validator: (v) => integer(v, 1, 100),
+            ),
+            const _FieldDivider(key: Key('default-reps-divider')),
+            TextFormField(
+              controller: weight,
+              focusNode: weightFocus,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: editableDecoration(
+                context.l10n.defaultWeightKg,
+                weightFocus,
+                helperText: context.l10n.weightRangeHint,
+              ),
+              validator: validWeight,
             ),
           ],
         ),

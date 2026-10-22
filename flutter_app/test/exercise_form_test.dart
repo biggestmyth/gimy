@@ -41,6 +41,10 @@ void main() {
     expect(find.byKey(const Key('default-sets-divider')), findsOneWidget);
     expect(find.byKey(const Key('default-reps-divider')), findsOneWidget);
     expect(find.byIcon(Icons.edit_outlined), findsNWidgets(4));
+    expect(
+      tester.getTopLeft(find.byKey(const Key('set-options'))).dy,
+      lessThan(tester.getTopLeft(find.byType(TextFormField).first).dy),
+    );
 
     await tester.tap(find.byTooltip('Edit Default reps'));
     await tester.pump();
@@ -57,5 +61,44 @@ void main() {
             as OutlineInputBorder;
     expect(focusedBorder.borderSide.color, accent);
     expect(focusedBorder.borderSide.width, 1.5);
+  });
+
+  testWidgets('set options precede exercise details in RTL', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('fa'),
+        theme: gimyTheme(),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showDialog<ProgramExercise>(
+                context: context,
+                builder: (_) => const ExerciseEditor(),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(
+      Directionality.of(tester.element(find.byType(ExerciseEditor))),
+      TextDirection.rtl,
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const Key('set-options'))).dy,
+      lessThan(tester.getTopLeft(find.byType(TextFormField).first).dy),
+    );
   });
 }
