@@ -186,7 +186,7 @@ class _GimyShellState extends State<GimyShell> {
       child: Scaffold(
         body: SafeArea(
           child: switch (tab) {
-            1 => HistoryPage(sessions: widget.controller.state.history),
+            1 => HistoryPage(controller: widget.controller),
             2 => StatsPage(sessions: widget.controller.state.history),
             3 => SettingsPage(controller: widget.controller),
             _ => HomePage(

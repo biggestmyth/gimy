@@ -1021,6 +1021,54 @@ abstract class AppLocalizations {
   /// **'Session details'**
   String get sessionDetails;
 
+  /// No description provided for @sessionActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Session actions'**
+  String get sessionActions;
+
+  /// No description provided for @editSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit session'**
+  String get editSession;
+
+  /// No description provided for @editingCompletedSession.
+  ///
+  /// In en, this message translates to:
+  /// **'EDITING COMPLETED SESSION'**
+  String get editingCompletedSession;
+
+  /// No description provided for @editSetValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit set values'**
+  String get editSetValues;
+
+  /// No description provided for @deleteSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete session'**
+  String get deleteSession;
+
+  /// No description provided for @deleteSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this session?'**
+  String get deleteSessionTitle;
+
+  /// No description provided for @deleteSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {workout} from {date}? This cannot be undone.'**
+  String deleteSessionBody(String workout, String date);
+
+  /// No description provided for @sessionDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Session deleted.'**
+  String get sessionDeleted;
+
   /// No description provided for @completedReadOnly.
   ///
   /// In en, this message translates to:

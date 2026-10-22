@@ -10,6 +10,8 @@ abstract class GimyRepository {
   Future<void> saveSettings(AppSettings settings);
   Future<void> saveDraft(WorkoutSession draft);
   Future<void> finish(WorkoutSession session, AppSettings settings);
+  Future<void> updateHistorySession(WorkoutSession session);
+  Future<void> deleteHistorySession(String sessionId);
 }
 
 class SqliteGimyRepository implements GimyRepository {
@@ -351,6 +353,64 @@ class SqliteGimyRepository implements GimyRepository {
       }
       await tx.delete('active_session');
       await _putSettings(tx, settings);
+    });
+  }
+
+  @override
+  Future<void> updateHistorySession(WorkoutSession session) async {
+    if (session.finishedAt == null) {
+      throw ArgumentError('Only completed sessions can be edited.');
+    }
+    await (await database).transaction((tx) async {
+      for (
+        var exerciseIndex = 0;
+        exerciseIndex < session.exercises.length;
+        exerciseIndex++
+      ) {
+        final exerciseSessionId = '${session.id}:$exerciseIndex';
+        for (final set in session.exercises[exerciseIndex].sets) {
+          final updated = await tx.update(
+            'session_set',
+            {
+              'weight': set.weight,
+              'reps': set.reps,
+              'stages_json': jsonEncode(
+                set.stages.map((stage) => stage.toJson()).toList(),
+              ),
+            },
+            where: 'exercise_session_id = ? AND set_number = ?',
+            whereArgs: [exerciseSessionId, set.number],
+          );
+          if (updated != 1) {
+            throw StateError('Completed set no longer exists.');
+          }
+        }
+      }
+    });
+  }
+
+  @override
+  Future<void> deleteHistorySession(String sessionId) async {
+    await (await database).transaction((tx) async {
+      final exercises = await tx.query(
+        'session_exercise',
+        columns: ['id'],
+        where: 'session_id = ?',
+        whereArgs: [sessionId],
+      );
+      for (final exercise in exercises) {
+        await tx.delete(
+          'session_set',
+          where: 'exercise_session_id = ?',
+          whereArgs: [exercise['id']],
+        );
+      }
+      await tx.delete(
+        'session_exercise',
+        where: 'session_id = ?',
+        whereArgs: [sessionId],
+      );
+      await tx.delete('session', where: 'id = ?', whereArgs: [sessionId]);
     });
   }
 

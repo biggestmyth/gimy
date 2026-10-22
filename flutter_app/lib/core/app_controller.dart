@@ -102,6 +102,10 @@ class GimyController extends ChangeNotifier {
       ),
     ),
   );
+  Future<bool> updateHistorySession(WorkoutSession session) =>
+      _run(() => repository.updateHistorySession(session));
+  Future<bool> deleteHistorySession(String sessionId) =>
+      _run(() => repository.deleteHistorySession(sessionId));
   Future<bool> skipSuggested() => _run(() async {
     if (state.draft != null || state.workouts.isEmpty) {
       throw StateError('No workout to skip.');

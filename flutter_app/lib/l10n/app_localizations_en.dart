@@ -528,6 +528,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionDetails => 'Session details';
 
   @override
+  String get sessionActions => 'Session actions';
+
+  @override
+  String get editSession => 'Edit session';
+
+  @override
+  String get editingCompletedSession => 'EDITING COMPLETED SESSION';
+
+  @override
+  String get editSetValues => 'Edit set values';
+
+  @override
+  String get deleteSession => 'Delete session';
+
+  @override
+  String get deleteSessionTitle => 'Delete this session?';
+
+  @override
+  String deleteSessionBody(String workout, String date) {
+    return 'Delete $workout from $date? This cannot be undone.';
+  }
+
+  @override
+  String get sessionDeleted => 'Session deleted.';
+
+  @override
   String get completedReadOnly => 'COMPLETED · READ ONLY';
 
   @override

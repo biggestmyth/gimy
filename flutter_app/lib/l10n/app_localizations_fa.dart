@@ -528,6 +528,32 @@ class AppLocalizationsFa extends AppLocalizations {
   String get sessionDetails => 'جزئیات جلسه';
 
   @override
+  String get sessionActions => 'گزینه‌های جلسه';
+
+  @override
+  String get editSession => 'ویرایش جلسه';
+
+  @override
+  String get editingCompletedSession => 'ویرایش جلسه تکمیل‌شده';
+
+  @override
+  String get editSetValues => 'ویرایش مقادیر ست';
+
+  @override
+  String get deleteSession => 'حذف جلسه';
+
+  @override
+  String get deleteSessionTitle => 'این جلسه حذف شود؟';
+
+  @override
+  String deleteSessionBody(String workout, String date) {
+    return 'جلسهٔ $workout در $date حذف شود؟ این کار قابل بازگشت نیست.';
+  }
+
+  @override
+  String get sessionDeleted => 'جلسه حذف شد.';
+
+  @override
   String get completedReadOnly => 'تکمیل‌شده · فقط خواندنی';
 
   @override

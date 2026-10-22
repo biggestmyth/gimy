@@ -89,4 +89,30 @@ class MemoryRepository implements GimyRepository {
       history: [session, ...state.history],
     );
   }
+
+  @override
+  Future<void> updateHistorySession(WorkoutSession session) async {
+    await check();
+    final history = [...state.history];
+    final index = history.indexWhere((item) => item.id == session.id);
+    if (index < 0) throw StateError('Completed session no longer exists.');
+    history[index] = session;
+    state = LocalState(
+      workouts: state.workouts,
+      settings: state.settings,
+      draft: state.draft,
+      history: history,
+    );
+  }
+
+  @override
+  Future<void> deleteHistorySession(String sessionId) async {
+    await check();
+    state = LocalState(
+      workouts: state.workouts,
+      settings: state.settings,
+      draft: state.draft,
+      history: state.history.where((item) => item.id != sessionId).toList(),
+    );
+  }
 }

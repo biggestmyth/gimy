@@ -79,4 +79,58 @@ void main() {
     expect((await repo.load()).workouts.single.id, 'a');
     await repo.close();
   });
+
+  test(
+    'history edits only set values and deletion removes all child rows',
+    () async {
+      final repo = SqliteGimyRepository(
+        path: inMemoryDatabasePath,
+        factory: databaseFactoryFfi,
+      );
+      final controller = GimyController(repo);
+      await controller.load();
+      final program = workout('history', sets: 1);
+      await controller.saveProgram([program]);
+      await controller.changeRest(false, 90);
+      await controller.start(program, followsRotation: true);
+      await controller.logSet(60, 10);
+      await controller.finish();
+
+      final original = controller.state.history.single;
+      final exercise = original.exercises.single;
+      final set = exercise.sets.single;
+      final edited = original.copyWith(
+        exercises: [
+          ExerciseLog(
+            exercise: exercise.exercise,
+            sets: [
+              SetLog(
+                number: set.number,
+                weight: 65,
+                reps: 8,
+                skipped: set.skipped,
+                completedAt: set.completedAt,
+              ),
+            ],
+          ),
+        ],
+      );
+
+      expect(await controller.updateHistorySession(edited), true);
+      expect(
+        controller.state.history.single.exercises.single.sets.single.weight,
+        65,
+      );
+      expect(controller.state.workouts.single.exercises.single.weight, 60);
+      expect(controller.state.settings.nextWorkoutIndex, 0);
+
+      expect(await controller.deleteHistorySession(original.id), true);
+      expect(controller.state.history, isEmpty);
+      final db = await repo.database;
+      expect(await db.query('session'), isEmpty);
+      expect(await db.query('session_exercise'), isEmpty);
+      expect(await db.query('session_set'), isEmpty);
+      await repo.close();
+    },
+  );
 }
