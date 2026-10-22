@@ -705,6 +705,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nextSetReady => 'Your next set is ready when you are.';
 
   @override
+  String upNextSet(String exercise, String setNumber, String totalSets) {
+    return 'Up next: $exercise — set $setNumber of $totalSets';
+  }
+
+  @override
+  String upNextExercise(String exercise) {
+    return 'Up next: $exercise';
+  }
+
+  @override
+  String upNextSuperset(String superset, String exercise) {
+    return 'Up next: $superset → $exercise';
+  }
+
+  @override
+  String get lastExerciseAlmostDone => 'Last exercise done — almost there!';
+
+  @override
   String get addThirtySeconds => '+30 sec';
 
   @override

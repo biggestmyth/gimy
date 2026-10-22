@@ -705,6 +705,25 @@ class AppLocalizationsFa extends AppLocalizations {
   String get nextSetReady => 'هر وقت آماده‌ای، ست بعدی منتظر توست.';
 
   @override
+  String upNextSet(String exercise, String setNumber, String totalSets) {
+    return 'بعدی: $exercise — ست $setNumber از $totalSets';
+  }
+
+  @override
+  String upNextExercise(String exercise) {
+    return 'بعدی: $exercise';
+  }
+
+  @override
+  String upNextSuperset(String superset, String exercise) {
+    return 'بعدی: $superset ← $exercise';
+  }
+
+  @override
+  String get lastExerciseAlmostDone =>
+      'آخرین حرکت تموم شد — داری به پایان می‌رسی!';
+
+  @override
   String get addThirtySeconds => '+۳۰ ثانیه';
 
   @override

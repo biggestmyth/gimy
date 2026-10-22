@@ -330,8 +330,10 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  context.l10n.nextSetReady,
-                  style: const TextStyle(color: subdued),
+                  _restPreviewLabel(context),
+                  key: const Key('rest-preview'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: subdued, fontSize: 14),
                 ),
                 const SizedBox(height: 32),
                 TextButton(
@@ -357,6 +359,26 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
       ),
     ),
   );
+
+  String _restPreviewLabel(BuildContext context) {
+    final preview = restPreview(widget.controller.state.draft!);
+    final numbers = context.numbers;
+    return switch (preview.type) {
+      RestPreviewType.nextSet => context.l10n.upNextSet(
+        preview.exerciseName!,
+        numbers.integer(preview.setNumber!),
+        numbers.integer(preview.totalSets!),
+      ),
+      RestPreviewType.nextExercise => context.l10n.upNextExercise(
+        preview.exerciseName!,
+      ),
+      RestPreviewType.nextSuperset => context.l10n.upNextSuperset(
+        context.l10n.supersetNumber(numbers.integer(preview.supersetNumber!)),
+        preview.exerciseName!,
+      ),
+      RestPreviewType.finished => context.l10n.lastExerciseAlmostDone,
+    };
+  }
 
   Widget _summary(BuildContext context, WorkoutSession session) => Scaffold(
     appBar: AppBar(

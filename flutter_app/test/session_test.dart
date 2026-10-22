@@ -250,4 +250,80 @@ void main() {
       expect(controller.state.settings.nextWorkoutIndex, 0);
     });
   });
+
+  group('rest preview', () {
+    final now = DateTime(2026, 10, 22, 18);
+    const settings = AppSettings(restEnabled: true, restSeconds: 90);
+
+    WorkoutSession completeOneSet(Workout workout) => recordSet(
+      beginSession(workout, followsRotation: true, now: now),
+      weight: 40,
+      reps: 10,
+      skip: false,
+      skipExercise: false,
+      settings: settings,
+      now: now,
+    );
+
+    test('describes the next set of the same exercise', () {
+      final preview = restPreview(completeOneSet(workout('a', sets: 2)));
+      expect(preview.type, RestPreviewType.nextSet);
+      expect(preview.exerciseName, 'Exercise a-0');
+      expect(preview.setNumber, 2);
+      expect(preview.totalSets, 2);
+    });
+
+    test('describes a following exercise', () {
+      final preview = restPreview(
+        completeOneSet(workout('a', sets: 1, exercises: 2)),
+      );
+      expect(preview.type, RestPreviewType.nextExercise);
+      expect(preview.exerciseName, 'Exercise a-1');
+    });
+
+    test('describes a following superset and its first exercise', () {
+      const exercise = ProgramExercise(
+        id: 'a',
+        name: 'A',
+        sets: 1,
+        reps: 10,
+        weight: 40,
+      );
+      const first = ProgramExercise(
+        id: 'b',
+        name: 'B',
+        sets: 1,
+        reps: 10,
+        weight: 40,
+        supersetGroupId: 'g',
+      );
+      const second = ProgramExercise(
+        id: 'c',
+        name: 'C',
+        sets: 1,
+        reps: 10,
+        weight: 40,
+        supersetGroupId: 'g',
+      );
+      final preview = restPreview(
+        completeOneSet(
+          const Workout(
+            id: 'w',
+            name: 'Workout',
+            exercises: [exercise, first, second],
+          ),
+        ),
+      );
+      expect(preview.type, RestPreviewType.nextSuperset);
+      expect(preview.exerciseName, 'B');
+      expect(preview.supersetNumber, 1);
+    });
+
+    test('describes the final exercise completion', () {
+      final preview = restPreview(
+        completeOneSet(workout('a', sets: 1, exercises: 1)),
+      );
+      expect(preview.type, RestPreviewType.finished);
+    });
+  });
 }

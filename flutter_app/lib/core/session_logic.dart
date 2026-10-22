@@ -1,5 +1,23 @@
 import 'models.dart';
 
+enum RestPreviewType { nextSet, nextExercise, nextSuperset, finished }
+
+class RestPreview {
+  const RestPreview({
+    required this.type,
+    this.exerciseName,
+    this.setNumber,
+    this.totalSets,
+    this.supersetNumber,
+  });
+
+  final RestPreviewType type;
+  final String? exerciseName;
+  final int? setNumber;
+  final int? totalSets;
+  final int? supersetNumber;
+}
+
 WorkoutSession beginSession(
   Workout workout, {
   required bool followsRotation,
@@ -100,6 +118,47 @@ WorkoutSession deferCurrentExercise(WorkoutSession session) {
     exercises: List.unmodifiable(reordered),
     exerciseIndex: action?.exercise ?? reordered.length,
     clearRest: true,
+  );
+}
+
+/// Describes the work that follows an active rest period.
+RestPreview restPreview(WorkoutSession session) {
+  if (session.readyToFinish || session.finishedAt != null) {
+    return const RestPreview(type: RestPreviewType.finished);
+  }
+  final current = session.current;
+  if (current.exercise.supersetGroupId != null) {
+    return RestPreview(
+      type: RestPreviewType.nextSuperset,
+      exerciseName: current.exercise.name,
+      supersetNumber: session.supersetNumber,
+    );
+  }
+
+  var latestExercise = -1;
+  DateTime? latestCompletion;
+  for (var index = 0; index < session.exercises.length; index++) {
+    for (final set in session.exercises[index].sets) {
+      for (final stage in set.effectiveStages) {
+        if (latestCompletion == null ||
+            stage.completedAt.isAfter(latestCompletion)) {
+          latestCompletion = stage.completedAt;
+          latestExercise = index;
+        }
+      }
+    }
+  }
+  if (latestExercise == session.exerciseIndex && session.setNumber > 1) {
+    return RestPreview(
+      type: RestPreviewType.nextSet,
+      exerciseName: current.exercise.name,
+      setNumber: session.setNumber,
+      totalSets: current.exercise.sets,
+    );
+  }
+  return RestPreview(
+    type: RestPreviewType.nextExercise,
+    exerciseName: current.exercise.name,
   );
 }
 

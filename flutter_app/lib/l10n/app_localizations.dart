@@ -1307,6 +1307,30 @@ abstract class AppLocalizations {
   /// **'Your next set is ready when you are.'**
   String get nextSetReady;
 
+  /// No description provided for @upNextSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next: {exercise} — set {setNumber} of {totalSets}'**
+  String upNextSet(String exercise, String setNumber, String totalSets);
+
+  /// No description provided for @upNextExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next: {exercise}'**
+  String upNextExercise(String exercise);
+
+  /// No description provided for @upNextSuperset.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next: {superset} → {exercise}'**
+  String upNextSuperset(String superset, String exercise);
+
+  /// No description provided for @lastExerciseAlmostDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Last exercise done — almost there!'**
+  String get lastExerciseAlmostDone;
+
   /// No description provided for @addThirtySeconds.
   ///
   /// In en, this message translates to:
