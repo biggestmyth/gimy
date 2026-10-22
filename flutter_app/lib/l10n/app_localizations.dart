@@ -614,6 +614,54 @@ abstract class AppLocalizations {
   /// **'Add to Superset'**
   String get addToSuperset;
 
+  /// No description provided for @superSetToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Super Set'**
+  String get superSetToggle;
+
+  /// No description provided for @superSetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Super set name'**
+  String get superSetName;
+
+  /// No description provided for @superSetNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Chest superset'**
+  String get superSetNameHint;
+
+  /// No description provided for @enterSuperSetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a super set name.'**
+  String get enterSuperSetName;
+
+  /// No description provided for @howManyExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'How many exercises?'**
+  String get howManyExercises;
+
+  /// No description provided for @exerciseOfGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise {current} of {total}'**
+  String exerciseOfGroup(String current, String total);
+
+  /// No description provided for @exerciseNamePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Name this exercise'**
+  String get exerciseNamePending;
+
+  /// No description provided for @superSetMemberCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} exercises performed back to back'**
+  String superSetMemberCount(String count);
+
   /// No description provided for @supersetGroup.
   ///
   /// In en, this message translates to:
@@ -1270,6 +1318,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SUPERSET {superset} · ROUND {round}'**
   String supersetRound(String superset, String round);
+
+  /// No description provided for @superSetBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'SUPER SET: {name} · EXERCISE {current}/{total}'**
+  String superSetBanner(String name, String current, String total);
 
   /// No description provided for @set.
   ///

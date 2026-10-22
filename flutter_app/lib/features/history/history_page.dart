@@ -358,7 +358,10 @@ class _HistoryDetailState extends State<HistoryDetail> {
                         draft.exercises[index].exercise.supersetGroupId)) ...[
               const SizedBox(height: 28),
               const Divider(color: accent),
-              Eyebrow(context.l10n.superset),
+              Eyebrow(
+                draft.exercises[index].exercise.superSetName ??
+                    context.l10n.superset,
+              ),
             ],
             ..._exerciseDetails(context, index),
             if (draft.exercises[index].exercise.supersetGroupId != null &&

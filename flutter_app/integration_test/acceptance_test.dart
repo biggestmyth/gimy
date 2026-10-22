@@ -72,7 +72,7 @@ void main() {
       await tester.ensureVisible(find.text('Start workout'));
       await tester.tap(find.text('Start workout'));
       await tester.pumpAndSettle();
-      expect(find.text('SUPERSET 1 · ROUND 1'), findsOneWidget);
+      expect(find.text('SUPER SET: Superset g · EXERCISE 1/2'), findsOneWidget);
       await tester.tap(find.text('Complete set'));
       await tester.pumpAndSettle();
       expect(find.text('Extension'), findsOneWidget);
@@ -146,7 +146,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Advanced acceptance'));
       await tester.pumpAndSettle();
-      expect(find.text('SUPERSET'), findsOneWidget);
+      expect(find.text('Superset g'), findsOneWidget);
       expect(find.text('72.5 kg × 12'), findsOneWidget);
       expect(find.text('↓ Skipped'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);

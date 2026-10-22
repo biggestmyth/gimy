@@ -14,6 +14,7 @@ ProgramExercise advancedExercise(
   reps: 10,
   weight: 60,
   supersetGroupId: group,
+  superSetName: group == null ? null : 'Superset $group',
   dropSetEnabled: drop,
   dropCount: drop ? 2 : 0,
   pyramidEnabled: pyramid,

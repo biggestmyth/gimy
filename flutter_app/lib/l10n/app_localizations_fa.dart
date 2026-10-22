@@ -299,6 +299,34 @@ class AppLocalizationsFa extends AppLocalizations {
   String get addToSuperset => 'افزودن به سوپرست';
 
   @override
+  String get superSetToggle => 'سوپرست';
+
+  @override
+  String get superSetName => 'نام سوپرست';
+
+  @override
+  String get superSetNameHint => 'مثلاً سوپرست سینه';
+
+  @override
+  String get enterSuperSetName => 'نام سوپرست را وارد کن.';
+
+  @override
+  String get howManyExercises => 'چند حرکت؟';
+
+  @override
+  String exerciseOfGroup(String current, String total) {
+    return 'حرکت $current از $total';
+  }
+
+  @override
+  String get exerciseNamePending => 'این حرکت را نام‌گذاری کن';
+
+  @override
+  String superSetMemberCount(String count) {
+    return '$count حرکت پشت سر هم';
+  }
+
+  @override
   String get supersetGroup => 'گروه سوپرست';
 
   @override
@@ -680,6 +708,11 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String supersetRound(String superset, String round) {
     return 'سوپرست $superset · دور $round';
+  }
+
+  @override
+  String superSetBanner(String name, String current, String total) {
+    return 'سوپرست: $name · حرکت $current/$total';
   }
 
   @override

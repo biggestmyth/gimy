@@ -49,12 +49,14 @@ class ProgramExercise {
     required this.weight,
     this.exerciseType = ExerciseType.standard,
     this.defaultDurationSeconds,
-    this.supersetGroupId,
+    String? superSetId,
+    String? supersetGroupId,
+    this.superSetName,
     this.dropSetEnabled = false,
     this.dropCount = 0,
     this.pyramidEnabled = false,
     this.setTemplates = const [],
-  });
+  }) : superSetId = superSetId ?? supersetGroupId;
   final String id;
   final String name;
   final int sets;
@@ -62,7 +64,9 @@ class ProgramExercise {
   final double weight;
   final ExerciseType exerciseType;
   final int? defaultDurationSeconds;
-  final String? supersetGroupId;
+  final String? superSetId;
+  final String? superSetName;
+  String? get supersetGroupId => superSetId;
   final bool dropSetEnabled;
   final int dropCount;
   final bool pyramidEnabled;
@@ -123,7 +127,9 @@ class ProgramExercise {
     double? weight,
     ExerciseType? exerciseType,
     int? defaultDurationSeconds,
+    String? superSetId,
     String? supersetGroupId,
+    String? superSetName,
     bool clearSuperset = false,
     bool? dropSetEnabled,
     int? dropCount,
@@ -138,9 +144,10 @@ class ProgramExercise {
     exerciseType: exerciseType ?? this.exerciseType,
     defaultDurationSeconds:
         defaultDurationSeconds ?? this.defaultDurationSeconds,
-    supersetGroupId: clearSuperset
+    superSetId: clearSuperset
         ? null
-        : supersetGroupId ?? this.supersetGroupId,
+        : superSetId ?? supersetGroupId ?? this.superSetId,
+    superSetName: clearSuperset ? null : superSetName ?? this.superSetName,
     dropSetEnabled: dropSetEnabled ?? this.dropSetEnabled,
     dropCount: dropCount ?? this.dropCount,
     pyramidEnabled: pyramidEnabled ?? this.pyramidEnabled,
@@ -154,7 +161,8 @@ class ProgramExercise {
     'weight': weight,
     'exerciseType': exerciseType.name,
     'defaultDurationSeconds': defaultDurationSeconds,
-    'supersetGroupId': supersetGroupId,
+    'superSetId': superSetId,
+    'superSetName': superSetName,
     'dropSetEnabled': dropSetEnabled,
     'dropCount': dropCount,
     'pyramidEnabled': pyramidEnabled,
@@ -171,7 +179,8 @@ class ProgramExercise {
       orElse: () => ExerciseType.standard,
     ),
     defaultDurationSeconds: j['defaultDurationSeconds'] as int?,
-    supersetGroupId: j['supersetGroupId'] as String?,
+    superSetId: (j['superSetId'] ?? j['supersetGroupId']) as String?,
+    superSetName: j['superSetName'] as String?,
     dropSetEnabled: j['dropSetEnabled'] as bool? ?? false,
     dropCount: j['dropCount'] as int? ?? 0,
     pyramidEnabled: j['pyramidEnabled'] as bool? ?? false,
@@ -224,6 +233,25 @@ class Workout {
         )
         .toList(),
   );
+}
+
+/// Dissolves groups that no longer contain enough members to be a super set.
+List<ProgramExercise> normalizeSuperSetMembership(
+  Iterable<ProgramExercise> source,
+) {
+  final exercises = source.toList();
+  final counts = <String, int>{};
+  for (final exercise in exercises) {
+    final group = exercise.superSetId;
+    if (group != null) counts[group] = (counts[group] ?? 0) + 1;
+  }
+  return List.unmodifiable([
+    for (final exercise in exercises)
+      if (exercise.superSetId != null && counts[exercise.superSetId] == 1)
+        exercise.copyWith(clearSuperset: true)
+      else
+        exercise,
+  ]);
 }
 
 class AppSettings {
@@ -432,6 +460,18 @@ class WorkoutSession {
   int get stageCount => current.exercise.stageCountForSet(setNumber);
   bool get inSuperset => current.exercise.supersetGroupId != null;
   String? get supersetGroupId => current.exercise.supersetGroupId;
+  String? get superSetName => current.exercise.superSetName;
+  int get superSetMemberCount => exercises
+      .where((log) => log.exercise.superSetId == current.exercise.superSetId)
+      .length;
+  int get superSetMemberNumber =>
+      exercises
+          .where(
+            (log) => log.exercise.superSetId == current.exercise.superSetId,
+          )
+          .toList()
+          .indexOf(current) +
+      1;
   int get completedSets => exercises.fold(
     0,
     (n, e) =>

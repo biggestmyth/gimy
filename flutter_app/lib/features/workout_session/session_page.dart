@@ -180,9 +180,13 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                     Padding(
                       padding: const EdgeInsetsDirectional.only(bottom: 8),
                       child: Eyebrow(
-                        context.l10n.supersetRound(
-                          context.numbers.integer(session.supersetNumber),
-                          context.numbers.integer(session.setNumber),
+                        context.l10n.superSetBanner(
+                          session.superSetName ??
+                              context.l10n.supersetNumber(
+                                context.numbers.integer(session.supersetNumber),
+                              ),
+                          context.numbers.integer(session.superSetMemberNumber),
+                          context.numbers.integer(session.superSetMemberCount),
                         ),
                       ),
                     ),
@@ -400,7 +404,10 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
         preview.exerciseName!,
       ),
       RestPreviewType.nextSuperset => context.l10n.upNextSuperset(
-        context.l10n.supersetNumber(numbers.integer(preview.supersetNumber!)),
+        preview.superSetName ??
+            context.l10n.supersetNumber(
+              numbers.integer(preview.supersetNumber!),
+            ),
         preview.exerciseName!,
       ),
       RestPreviewType.finished => context.l10n.lastExerciseAlmostDone,

@@ -9,6 +9,7 @@ class RestPreview {
     this.setNumber,
     this.totalSets,
     this.supersetNumber,
+    this.superSetName,
   });
 
   final RestPreviewType type;
@@ -16,6 +17,7 @@ class RestPreview {
   final int? setNumber;
   final int? totalSets;
   final int? supersetNumber;
+  final String? superSetName;
 }
 
 WorkoutSession beginSession(
@@ -132,6 +134,7 @@ RestPreview restPreview(WorkoutSession session) {
       type: RestPreviewType.nextSuperset,
       exerciseName: current.exercise.name,
       supersetNumber: session.supersetNumber,
+      superSetName: current.exercise.superSetName,
     );
   }
 

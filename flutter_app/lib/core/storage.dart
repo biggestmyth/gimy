@@ -24,7 +24,7 @@ class SqliteGimyRepository implements GimyRepository {
   get database async => _database ??= await factory.openDatabase(
     path ?? '${await getDatabasesPath()}/gimy_v1.db',
     options: OpenDatabaseOptions(
-      version: 7,
+      version: 8,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('CREATE TABLE local_user (id TEXT PRIMARY KEY)');
@@ -35,7 +35,7 @@ class SqliteGimyRepository implements GimyRepository {
           'CREATE TABLE workout (id TEXT PRIMARY KEY, program_id TEXT NOT NULL REFERENCES program(id), name TEXT NOT NULL, order_index INTEGER NOT NULL)',
         );
         await db.execute(
-          'CREATE TABLE exercise (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL REFERENCES workout(id) ON DELETE CASCADE, name TEXT NOT NULL, order_index INTEGER NOT NULL, default_sets INTEGER NOT NULL CHECK(default_sets >= 1), default_reps INTEGER NOT NULL CHECK(default_reps >= 1), default_weight REAL NOT NULL CHECK(default_weight >= 0), exercise_type TEXT NOT NULL DEFAULT \'standard\', default_duration_seconds INTEGER, advanced_json TEXT NOT NULL DEFAULT \'{}\')',
+          'CREATE TABLE exercise (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL REFERENCES workout(id) ON DELETE CASCADE, name TEXT NOT NULL, order_index INTEGER NOT NULL, default_sets INTEGER NOT NULL CHECK(default_sets >= 1), default_reps INTEGER NOT NULL CHECK(default_reps >= 1), default_weight REAL NOT NULL CHECK(default_weight >= 0), exercise_type TEXT NOT NULL DEFAULT \'standard\', default_duration_seconds INTEGER, super_set_id TEXT, super_set_name TEXT, advanced_json TEXT NOT NULL DEFAULT \'{}\')',
         );
         await db.execute(
           'CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), rest_enabled INTEGER NOT NULL, rest_seconds INTEGER NOT NULL, next_workout_index INTEGER NOT NULL, language_code TEXT NOT NULL DEFAULT \'en\', has_chosen_language INTEGER NOT NULL DEFAULT 0, seen_tips TEXT NOT NULL DEFAULT \'[]\', has_seen_home_tour INTEGER NOT NULL DEFAULT 0, has_seen_workout_tour INTEGER NOT NULL DEFAULT 0, has_requested_notification_permission INTEGER NOT NULL DEFAULT 0)',
@@ -115,6 +115,12 @@ class SqliteGimyRepository implements GimyRepository {
             'ALTER TABLE settings ADD COLUMN has_requested_notification_permission INTEGER NOT NULL DEFAULT 0',
           );
         }
+        if (oldVersion < 8) {
+          await db.execute('ALTER TABLE exercise ADD COLUMN super_set_id TEXT');
+          await db.execute(
+            'ALTER TABLE exercise ADD COLUMN super_set_name TEXT',
+          );
+        }
       },
     ),
   );
@@ -154,22 +160,26 @@ class SqliteGimyRepository implements GimyRepository {
         Workout(
           id: row['id'] as String,
           name: row['name'] as String,
-          exercises: exercises
-              .map(
-                (e) => ProgramExercise.fromJson({
-                  ...Map<String, dynamic>.from(
-                    jsonDecode(e['advanced_json'] as String) as Map,
-                  ),
-                  'id': e['id'],
-                  'name': e['name'],
-                  'sets': e['default_sets'],
-                  'reps': e['default_reps'],
-                  'weight': e['default_weight'],
-                  'exerciseType': e['exercise_type'],
-                  'defaultDurationSeconds': e['default_duration_seconds'],
-                }),
-              )
-              .toList(),
+          exercises: exercises.map((e) {
+            final advanced = Map<String, dynamic>.from(
+              jsonDecode(e['advanced_json'] as String) as Map,
+            );
+            return ProgramExercise.fromJson({
+              ...advanced,
+              'id': e['id'],
+              'name': e['name'],
+              'sets': e['default_sets'],
+              'reps': e['default_reps'],
+              'weight': e['default_weight'],
+              'exerciseType': e['exercise_type'],
+              'defaultDurationSeconds': e['default_duration_seconds'],
+              'superSetId':
+                  e['super_set_id'] ??
+                  advanced['superSetId'] ??
+                  advanced['supersetGroupId'],
+              'superSetName': e['super_set_name'] ?? advanced['superSetName'],
+            });
+          }).toList(),
         ),
       );
     }
@@ -304,8 +314,11 @@ class SqliteGimyRepository implements GimyRepository {
             'default_weight': e.weight,
             'exercise_type': e.exerciseType.name,
             'default_duration_seconds': e.defaultDurationSeconds,
+            'super_set_id': e.superSetId,
+            'super_set_name': e.superSetName,
             'advanced_json': jsonEncode({
-              'supersetGroupId': e.supersetGroupId,
+              'superSetId': e.superSetId,
+              'superSetName': e.superSetName,
               'dropSetEnabled': e.dropSetEnabled,
               'dropCount': e.dropCount,
               'pyramidEnabled': e.pyramidEnabled,

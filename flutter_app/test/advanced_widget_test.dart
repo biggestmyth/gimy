@@ -18,14 +18,14 @@ import 'qa_capture.dart';
 
 void main() {
   testWidgets(
-    'advanced editor saves per-set/stage values and existing group on compact screen',
+    'advanced editor saves inline super set members on compact screen',
     (tester) async {
       await loadPreviewFonts();
       tester.view.physicalSize = const Size(320, 700);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      ProgramExercise? saved;
+      Object? saved;
       await tester.pumpWidget(
         MaterialApp(
           theme: gimyTheme(),
@@ -40,11 +40,9 @@ void main() {
             builder: (context) => Scaffold(
               body: TextButton(
                 onPressed: () async {
-                  saved = await showDialog<ProgramExercise>(
+                  saved = await showDialog<Object>(
                     context: context,
-                    builder: (_) => const ExerciseEditor(
-                      groups: {'existing': 'Curl + Extension'},
-                    ),
+                    builder: (_) => const ExerciseEditor(),
                   );
                 },
                 child: const Text('Open'),
@@ -66,14 +64,13 @@ void main() {
       await tester.ensureVisible(find.text('Set Options'));
       await tester.tap(find.text('Set Options'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Add to Superset'));
-      await tester.tap(find.text('Add to Superset'));
+      await tester.ensureVisible(find.text('Super Set'));
+      await tester.tap(find.text('Super Set'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('superset-group')));
-      await tester.tap(find.byKey(const Key('superset-group')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Curl + Extension').last);
-      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('super-set-name')),
+        'Arms giant set',
+      );
       await tester.ensureVisible(find.text('Drop Set'));
       await tester.tap(find.text('Drop Set'));
       await tester.pumpAndSettle();
@@ -90,13 +87,28 @@ void main() {
           await tester.enterText(reps, '${12 - stage}');
         }
       }
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('super-set-member-2-name')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('super-set-member-2-name')),
+        'Extension',
+      );
       await tester.tap(find.text('Save exercise'));
       await tester.pumpAndSettle();
-      expect(saved, isNotNull);
-      expect(saved!.valid, true);
-      expect(saved!.supersetGroupId, 'existing');
-      expect(saved!.setTemplates[1].stages[1].weight, 50);
-      expect(saved!.setTemplates[1].stages[1].reps, 10);
+      final group = (saved! as ExerciseGroupResult).exercises;
+      expect(group, hasLength(2));
+      expect(group.every((exercise) => exercise.valid), true);
+      expect(
+        group.map((exercise) => exercise.superSetId).toSet(),
+        hasLength(1),
+      );
+      expect(
+        group.every((exercise) => exercise.superSetName == 'Arms giant set'),
+        true,
+      );
+      expect(group.first.setTemplates[1].stages[1].weight, 50);
+      expect(group.first.setTemplates[1].stages[1].reps, 10);
       expect(tester.takeException(), isNull);
     },
   );
@@ -142,8 +154,8 @@ void main() {
     expect(find.text('1. B'), findsOneWidget);
     await tester.tap(find.text('1. B'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Add to Superset'));
-    await tester.tap(find.text('Add to Superset'));
+    await tester.ensureVisible(find.text('Super Set'));
+    await tester.tap(find.text('Super Set'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save exercise'));
     await tester.pumpAndSettle();
@@ -151,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(saved!.valid, true);
     expect(saved!.exercises.first.supersetGroupId, isNull);
-    expect(saved!.exercises[1].supersetGroupId, 'g');
+    expect(saved!.exercises[1].supersetGroupId, isNull);
     expect(tester.takeException(), isNull);
   });
 
@@ -196,7 +208,10 @@ void main() {
         await tester.ensureVisible(find.text('Resume workout'));
         await tester.tap(find.text('Resume workout'));
         await tester.pumpAndSettle();
-        expect(find.text('SUPERSET 1 · ROUND 1'), findsOneWidget);
+        expect(
+          find.text('SUPER SET: Superset g · EXERCISE 1/2'),
+          findsOneWidget,
+        );
         expect(find.text('Stage 1 of 3'), findsOneWidget);
         await capturePreview(tester, 'advanced-logger-${size.width.toInt()}');
         expect(find.byType(TextField), findsNothing);
@@ -250,7 +265,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('SUPERSET'), findsOneWidget);
+      expect(find.text('Superset g'), findsOneWidget);
       expect(find.text('70 kg × 8'), findsOneWidget);
       expect(find.text('↓ Skipped'), findsOneWidget);
       expect(find.text('↓ 50 kg × 12'), findsOneWidget);

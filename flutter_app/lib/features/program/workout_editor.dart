@@ -40,26 +40,31 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
   }
 
   Future<void> edit([int? index]) async {
-    final exercise = await showDialog<ProgramExercise>(
+    final result = await showDialog<Object>(
       context: context,
-      builder: (_) => ExerciseEditor(
-        initial: index == null ? null : exercises[index],
-        groups: {
-          for (final e in exercises)
-            if (e.supersetGroupId != null)
-              e.supersetGroupId!: exercises
-                  .where((x) => x.supersetGroupId == e.supersetGroupId)
-                  .map((x) => x.name)
-                  .join(' + '),
-        },
-      ),
+      builder: (_) =>
+          ExerciseEditor(initial: index == null ? null : exercises[index]),
     );
-    if (exercise != null && mounted) {
+    if (result != null && mounted) {
       setState(() {
-        if (index == null) {
-          exercises.add(exercise);
-        } else {
-          exercises[index] = exercise;
+        if (result is ExerciseGroupResult && index == null) {
+          exercises.addAll(result.exercises);
+        } else if (result is ProgramExercise) {
+          if (index == null) {
+            exercises.add(result);
+          } else {
+            final oldGroup = exercises[index].superSetId;
+            exercises[index] = result;
+            if (oldGroup != null && result.superSetId == oldGroup) {
+              for (var member = 0; member < exercises.length; member++) {
+                if (exercises[member].superSetId == oldGroup) {
+                  exercises[member] = exercises[member].copyWith(
+                    superSetName: result.superSetName,
+                  );
+                }
+              }
+            }
+          }
         }
         // Collect every group at its first position after membership changes.
         final ordered = <ProgramExercise>[];
@@ -75,9 +80,17 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
         exercises
           ..clear()
           ..addAll(ordered);
+        normalizeGroups();
         error = null;
       });
     }
+  }
+
+  void normalizeGroups() {
+    final normalized = normalizeSuperSetMembership(exercises);
+    exercises
+      ..clear()
+      ..addAll(normalized);
   }
 
   Future<void> save() async {
@@ -165,6 +178,7 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
           if (action == 'down') {
             exercises.insert(index + 1, exercises.removeAt(index));
           }
+          normalizeGroups();
         }),
         itemBuilder: (_) => [
           if (grouped && member > 0)
@@ -245,63 +259,81 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
                             block.first.supersetGroupId ?? block.first.id,
                           ),
                           padding: const EdgeInsetsDirectional.only(bottom: 12),
-                          child: Card(
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              side: BorderSide(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .outlineVariant,
-                              ),
+                          child: Container(
+                            margin: EdgeInsetsDirectional.only(
+                              start: grouped ? 8 : 0,
                             ),
-                            child: Column(
-                              children: [
-                                if (grouped)
-                                  ListTile(
-                                    leading: ReorderableDragStartListener(
-                                      index: blockIndex,
-                                      child: const Icon(Icons.drag_indicator),
+                            decoration: grouped
+                                ? const BoxDecoration(
+                                    border: BorderDirectional(
+                                      start: BorderSide(
+                                        color: accent,
+                                        width: 3,
+                                      ),
                                     ),
-                                    title: Text(
-                                      context.l10n.supersetNumber(
-                                        context.numbers.integer(
-                                          blocks
-                                              .take(blockIndex + 1)
-                                              .where(
-                                                (b) =>
-                                                    b.first.supersetGroupId !=
-                                                    null,
-                                              )
-                                              .length,
+                                  )
+                                : null,
+                            child: Card(
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  if (grouped)
+                                    ListTile(
+                                      leading: ReorderableDragStartListener(
+                                        index: blockIndex,
+                                        child: const Icon(Icons.drag_indicator),
+                                      ),
+                                      title: Text(
+                                        block.first.superSetName ??
+                                            context.l10n.supersetNumber(
+                                              context.numbers.integer(
+                                                blocks
+                                                    .take(blockIndex + 1)
+                                                    .where(
+                                                      (b) =>
+                                                          b.first.superSetId !=
+                                                          null,
+                                                    )
+                                                    .length,
+                                              ),
+                                            ),
+                                      ),
+                                      subtitle: Text(
+                                        context.l10n.superSetMemberCount(
+                                          context.numbers.integer(block.length),
                                         ),
                                       ),
                                     ),
-                                    subtitle: Text(
-                                      context.l10n.supersetRoundHint,
+                                  for (
+                                    var member = 0;
+                                    member < block.length;
+                                    member++
+                                  ) ...[
+                                    if (member > 0 || grouped)
+                                      Divider(
+                                        height: 1,
+                                        thickness: 1,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .outlineVariant,
+                                      ),
+                                    exerciseTile(
+                                      block[member],
+                                      blockIndex,
+                                      member,
+                                      grouped,
                                     ),
-                                  ),
-                                for (
-                                  var member = 0;
-                                  member < block.length;
-                                  member++
-                                ) ...[
-                                  if (member > 0 || grouped)
-                                    Divider(
-                                      height: 1,
-                                      thickness: 1,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .outlineVariant,
-                                    ),
-                                  exerciseTile(
-                                    block[member],
-                                    blockIndex,
-                                    member,
-                                    grouped,
-                                  ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                         );

@@ -22,7 +22,7 @@ void main() {
     expect(data.settings.hasChosenLanguage, false);
     expect(data.settings.languageCode, 'en');
     expect(data.settings.hasRequestedNotificationPermission, false);
-    expect(await (await repo.database).getVersion(), 7);
+    expect(await (await repo.database).getVersion(), 8);
     await repo.close();
     temp.deleteSync(recursive: true);
   });
@@ -120,7 +120,7 @@ void main() {
     temp.deleteSync(recursive: true);
   });
 
-  for (final version in [1, 2, 3, 4, 5, 6]) {
+  for (final version in [1, 2, 3, 4, 5, 6, 7]) {
     test(
       'real schema v$version migration preserves old program/history/active draft/settings',
       () async {
@@ -190,6 +190,11 @@ void main() {
                   'ALTER TABLE session_set ADD COLUMN actual_duration_seconds INTEGER',
                 );
               }
+              if (version >= 7) {
+                await db.execute(
+                  'ALTER TABLE settings ADD COLUMN has_requested_notification_permission INTEGER NOT NULL DEFAULT 0',
+                );
+              }
             },
           ),
         );
@@ -212,6 +217,8 @@ void main() {
           'default_sets': 3,
           'default_reps': 10,
           'default_weight': 60,
+          if (version >= 2)
+            'advanced_json': jsonEncode({'supersetGroupId': 'legacy-group'}),
         });
         await db.insert('settings', {
           'id': 1,
@@ -329,10 +336,14 @@ void main() {
           data.workouts.single.exercises.single.defaultDurationSeconds,
           isNull,
         );
+        expect(
+          data.workouts.single.exercises.single.superSetId,
+          version < 2 ? isNull : 'legacy-group',
+        );
         expect(data.settings.hasSeenHomeTour, false);
         expect(data.settings.hasSeenWorkoutTour, false);
         expect(data.settings.hasRequestedNotificationPermission, false);
-        expect(await (await repo.database).getVersion(), 7);
+        expect(await (await repo.database).getVersion(), 8);
         await repo.close();
         temp.deleteSync(recursive: true);
       },

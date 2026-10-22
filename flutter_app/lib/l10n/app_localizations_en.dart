@@ -300,6 +300,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addToSuperset => 'Add to Superset';
 
   @override
+  String get superSetToggle => 'Super Set';
+
+  @override
+  String get superSetName => 'Super set name';
+
+  @override
+  String get superSetNameHint => 'e.g. Chest superset';
+
+  @override
+  String get enterSuperSetName => 'Enter a super set name.';
+
+  @override
+  String get howManyExercises => 'How many exercises?';
+
+  @override
+  String exerciseOfGroup(String current, String total) {
+    return 'Exercise $current of $total';
+  }
+
+  @override
+  String get exerciseNamePending => 'Name this exercise';
+
+  @override
+  String superSetMemberCount(String count) {
+    return '$count exercises performed back to back';
+  }
+
+  @override
   String get supersetGroup => 'Superset group';
 
   @override
@@ -680,6 +708,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String supersetRound(String superset, String round) {
     return 'SUPERSET $superset · ROUND $round';
+  }
+
+  @override
+  String superSetBanner(String name, String current, String total) {
+    return 'SUPER SET: $name · EXERCISE $current/$total';
   }
 
   @override
