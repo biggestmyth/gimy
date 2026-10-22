@@ -182,6 +182,88 @@ WorkoutSession recordSet(
   now: now,
 );
 
+WorkoutSession recordTimedSet(
+  WorkoutSession session, {
+  required int actualDurationSeconds,
+  required bool skip,
+  required bool skipExercise,
+  required AppSettings settings,
+  required DateTime now,
+}) {
+  if (session.readyToFinish || session.finishedAt != null) {
+    throw StateError('Workout already complete.');
+  }
+  final current = session.current;
+  if (current.exercise.exerciseType == ExerciseType.standard ||
+      actualDurationSeconds < 0 ||
+      actualDurationSeconds > 86400) {
+    throw ArgumentError('Invalid timed set values.');
+  }
+  final target = current.exercise.defaultDurationSeconds!;
+  final setNumber = session.setNumber;
+  final logs = [...current.sets];
+  logs.add(
+    SetLog(
+      number: setNumber,
+      weight: 0,
+      reps: 1,
+      skipped: skip || skipExercise,
+      completedAt: now,
+      targetDurationSeconds: target,
+      actualDurationSeconds: actualDurationSeconds,
+    ),
+  );
+  if (skipExercise) {
+    for (
+      var number = setNumber + 1;
+      number <= current.exercise.sets;
+      number++
+    ) {
+      logs.add(
+        SetLog(
+          number: number,
+          weight: 0,
+          reps: 1,
+          skipped: true,
+          completedAt: now,
+          targetDurationSeconds: target,
+          actualDurationSeconds: 0,
+        ),
+      );
+    }
+  }
+  final exercises = [...session.exercises];
+  exercises[session.exerciseIndex] = ExerciseLog(
+    exercise: current.exercise,
+    skipped: current.skipped || skipExercise,
+    sets: List.unmodifiable(logs),
+  );
+  final next = _schedule(exercises).where((action) {
+    final set = exercises[action.exercise].sets
+        .where((value) => value.number == action.set)
+        .firstOrNull;
+    return set == null;
+  }).firstOrNull;
+  final last = next == null;
+  final sameRound =
+      !last &&
+      current.exercise.supersetGroupId != null &&
+      exercises[next.exercise].exercise.supersetGroupId ==
+          current.exercise.supersetGroupId &&
+      next.set == setNumber;
+  final shouldRest =
+      !last && !sameRound && !skip && !skipExercise && settings.restEnabled;
+  return session.copyWith(
+    exercises: List.unmodifiable(exercises),
+    exerciseIndex: next?.exercise ?? exercises.length,
+    clearRest: !shouldRest,
+    restUntil: shouldRest
+        ? now.add(Duration(seconds: settings.restSeconds))
+        : null,
+    finishedAt: last ? now : null,
+  );
+}
+
 int reconcileRotation(
   List<Workout> before,
   List<Workout> after,

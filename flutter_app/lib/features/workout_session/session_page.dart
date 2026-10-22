@@ -68,10 +68,13 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
       if (session.readyToFinish) return _summary(context, session);
       final rest = session.remainingRest(controller.now());
       final exercise = session.current.exercise;
+      final timed = exercise.exerciseType != ExerciseType.standard;
       final l10n = context.l10n;
       return CoachMarkTour(
         enabled:
-            rest == 0 && !widget.controller.state.settings.hasSeenWorkoutTour,
+            rest == 0 &&
+            !timed &&
+            !widget.controller.state.settings.hasSeenWorkoutTour,
         steps: [
           CoachMarkStep(
             targetKey: tourTargets.weight,
@@ -176,34 +179,35 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: panel,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            Eyebrow(context.l10n.set),
-                            const SizedBox(height: 4),
-                            Text(
-                              context.l10n.fraction(
-                                context.numbers.integer(session.setNumber),
-                                context.numbers.integer(exercise.sets),
+                      if (exercise.exerciseType != ExerciseType.durationOnly)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: panel,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              Eyebrow(context.l10n.set),
+                              const SizedBox(height: 4),
+                              Text(
+                                context.l10n.fraction(
+                                  context.numbers.integer(session.setNumber),
+                                  context.numbers.integer(exercise.sets),
+                                ),
+                                key: const Key('current-set'),
+                                style: const TextStyle(
+                                  color: accent,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 20,
+                                ),
                               ),
-                              key: const Key('current-set'),
-                              style: const TextStyle(
-                                color: accent,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 20,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                   if (exercise.dropSetEnabled)
@@ -222,6 +226,32 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                   Expanded(
                     child: rest > 0
                         ? _rest(context, rest)
+                        : timed
+                        ? TimedSetInput(
+                            key: ValueKey(
+                              '${session.id}:${session.exerciseIndex}:${session.setNumber}',
+                            ),
+                            exerciseType: exercise.exerciseType,
+                            targetSeconds: exercise.defaultDurationSeconds!,
+                            enabled: !controller.busy,
+                            now: controller.now,
+                            onComplete: controller.logTimedSet,
+                            onSkip: (actual, wholeExercise) async {
+                              final success = await controller.logTimedSet(
+                                actual,
+                                skip: true,
+                                skipExercise: wholeExercise,
+                              );
+                              if (wholeExercise && success && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(context.l10n.exerciseSkipped),
+                                    duration: const Duration(seconds: 1),
+                                  ),
+                                );
+                              }
+                            },
+                          )
                         : SetInput(
                             key: ValueKey(
                               '${session.id}:${session.exerciseIndex}:${session.setNumber}:${session.stageNumber}',
@@ -435,6 +465,168 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
         ),
       ],
     ),
+  );
+}
+
+class TimedSetInput extends StatefulWidget {
+  const TimedSetInput({
+    super.key,
+    required this.exerciseType,
+    required this.targetSeconds,
+    required this.enabled,
+    required this.now,
+    required this.onComplete,
+    required this.onSkip,
+  });
+
+  final ExerciseType exerciseType;
+  final int targetSeconds;
+  final bool enabled;
+  final DateTime Function() now;
+  final Future<bool> Function(int actualDurationSeconds) onComplete;
+  final Future<void> Function(int actualDurationSeconds, bool wholeExercise)
+  onSkip;
+
+  @override
+  State<TimedSetInput> createState() => _TimedSetInputState();
+}
+
+class _TimedSetInputState extends State<TimedSetInput> {
+  Timer? ticker;
+  DateTime? startedAt;
+  bool completing = false;
+
+  bool get durationOnly => widget.exerciseType == ExerciseType.durationOnly;
+  int get elapsed => startedAt == null
+      ? 0
+      : widget.now().difference(startedAt!).inSeconds.clamp(0, 86400);
+  int get displaySeconds => durationOnly
+      ? elapsed
+      : (widget.targetSeconds - elapsed).clamp(0, widget.targetSeconds);
+
+  @override
+  void initState() {
+    super.initState();
+    if (durationOnly) _start();
+  }
+
+  void _start() {
+    if (startedAt != null) return;
+    startedAt = widget.now();
+    ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
+    if (mounted) setState(() {});
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    if (!durationOnly && elapsed >= widget.targetSeconds && !completing) {
+      HapticFeedback.heavyImpact();
+      SystemSound.play(SystemSoundType.alert);
+      _finish(widget.targetSeconds);
+      return;
+    }
+    setState(() {});
+  }
+
+  Future<void> _finish(int seconds) async {
+    if (completing || !widget.enabled) return;
+    completing = true;
+    ticker?.cancel();
+    final success = await widget.onComplete(seconds);
+    if (!success && mounted) {
+      setState(() => completing = false);
+      if (startedAt != null) {
+        ticker = Timer.periodic(
+          const Duration(milliseconds: 200),
+          (_) => _tick(),
+        );
+      }
+    }
+  }
+
+  int get measuredSeconds =>
+      durationOnly ? elapsed : elapsed.clamp(0, widget.targetSeconds);
+
+  @override
+  void dispose() {
+    ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Eyebrow(
+                durationOnly
+                    ? context.l10n.elapsedTime
+                    : context.l10n.timeRemaining,
+              ),
+              const SizedBox(height: 18),
+              Text(
+                context.numbers.clock(displaySeconds),
+                key: const Key('exercise-timer'),
+                style: const TextStyle(
+                  fontSize: 76,
+                  fontWeight: FontWeight.w300,
+                  letterSpacing: -4,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                context.l10n.targetDuration(
+                  context.numbers.clock(widget.targetSeconds),
+                ),
+                style: const TextStyle(color: subdued),
+              ),
+            ],
+          ),
+        ),
+      ),
+      FilledButton(
+        key: const Key('timed-primary-action'),
+        onPressed: !widget.enabled || completing
+            ? null
+            : durationOnly
+            ? () {
+                HapticFeedback.lightImpact();
+                _finish(measuredSeconds);
+              }
+            : startedAt == null
+            ? () {
+                HapticFeedback.selectionClick();
+                _start();
+              }
+            : () {
+                HapticFeedback.lightImpact();
+                _finish(measuredSeconds);
+              },
+        child: Text(
+          durationOnly
+              ? context.l10n.completeTimedExercise
+              : startedAt == null
+              ? context.l10n.startTimer
+              : context.l10n.done,
+        ),
+      ),
+      const SizedBox(height: 12),
+      HoldSkip(
+        label: context.l10n.skipSet,
+        enabled: widget.enabled && !completing,
+        onTap: () => widget.onSkip(measuredSeconds, false),
+        onHold: () => widget.onSkip(measuredSeconds, true),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        context.l10n.skipHintSet,
+        style: const TextStyle(fontSize: 11, color: subdued),
+      ),
+    ],
   );
 }
 

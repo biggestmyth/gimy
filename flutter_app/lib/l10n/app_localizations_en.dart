@@ -276,6 +276,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setOptions => 'Set Options';
 
   @override
+  String get exerciseTypeStandard => 'Sets · reps · weight';
+
+  @override
+  String get exerciseTypeSetsAndDuration => 'Sets · duration';
+
+  @override
+  String get exerciseTypeDurationOnly => 'Total duration';
+
+  @override
+  String get durationPerSet => 'Duration per set (mm:ss)';
+
+  @override
+  String get totalDuration => 'Total duration';
+
+  @override
+  String get durationInputHint => 'Use mm:ss, from 00:01 to 59:59';
+
+  @override
+  String get durationInputError => 'Enter a duration from 00:01 to 59:59.';
+
+  @override
   String get addToSuperset => 'Add to Superset';
 
   @override
@@ -351,6 +372,16 @@ class AppLocalizationsEn extends AppLocalizations {
     String options,
   ) {
     return '$sets sets × $reps reps · $weight kg$options';
+  }
+
+  @override
+  String setsDurationSummary(String sets, String duration) {
+    return '$sets sets × $duration';
+  }
+
+  @override
+  String totalDurationSummary(String duration) {
+    return 'Total · $duration';
   }
 
   @override
@@ -540,6 +571,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editSetValues => 'Edit set values';
 
   @override
+  String get editActualDuration => 'Edit actual duration';
+
+  @override
   String get deleteSession => 'Delete session';
 
   @override
@@ -584,6 +618,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String stageResult(String weight, String reps) {
     return '$weight kg × $reps';
   }
+
+  @override
+  String timedSetResult(String actual, String target, String early) {
+    return '$actual / $target$early';
+  }
+
+  @override
+  String timedSetHistoryLine(
+    String number,
+    String actual,
+    String target,
+    String early,
+  ) {
+    return 'Set $number — $actual / $target$early';
+  }
+
+  @override
+  String get earlySuffix => ' · early';
 
   @override
   String get progressEmpty =>
@@ -696,6 +748,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repetitions => 'repetitions';
+
+  @override
+  String get elapsedTime => 'ELAPSED TIME';
+
+  @override
+  String get timeRemaining => 'TIME REMAINING';
+
+  @override
+  String targetDuration(String duration) {
+    return 'Target $duration';
+  }
+
+  @override
+  String get startTimer => 'Start';
+
+  @override
+  String get completeTimedExercise => 'Complete';
 
   @override
   String get completeStage => 'Complete Stage';

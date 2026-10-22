@@ -148,6 +148,26 @@ class GimyController extends ChangeNotifier {
       ),
     );
   });
+  Future<bool> logTimedSet(
+    int actualDurationSeconds, {
+    bool skip = false,
+    bool skipExercise = false,
+  }) => _run(() async {
+    final draft = state.draft;
+    if (draft == null || draft.remainingRest(now()) > 0) {
+      throw StateError('Workout is resting.');
+    }
+    await repository.saveDraft(
+      recordTimedSet(
+        draft,
+        actualDurationSeconds: actualDurationSeconds,
+        skip: skip,
+        skipExercise: skipExercise,
+        settings: state.settings,
+        now: now(),
+      ),
+    );
+  });
   Future<bool> skipRest() =>
       _run(() => repository.saveDraft(state.draft!.copyWith(clearRest: true)));
   Future<bool> addRest() => _run(() async {

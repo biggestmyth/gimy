@@ -213,6 +213,37 @@ class _HistoryDetailState extends State<HistoryDetail> {
     int stageIndex,
   ) async {
     final set = draft.exercises[exerciseIndex].sets[setIndex];
+    if (set.targetDurationSeconds != null) {
+      final actual = await showModalBottomSheet<int>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (_) => _DurationValueEditor(
+          initialSeconds: set.actualDurationSeconds ?? 0,
+        ),
+      );
+      if (actual == null || !mounted) return;
+      final exercises = [...draft.exercises];
+      final exercise = exercises[exerciseIndex];
+      final sets = [...exercise.sets];
+      sets[setIndex] = SetLog(
+        number: set.number,
+        weight: set.weight,
+        reps: set.reps,
+        skipped: set.skipped,
+        completedAt: set.completedAt,
+        stages: set.stages,
+        targetDurationSeconds: set.targetDurationSeconds,
+        actualDurationSeconds: actual,
+      );
+      exercises[exerciseIndex] = ExerciseLog(
+        exercise: exercise.exercise,
+        skipped: exercise.skipped,
+        sets: sets,
+      );
+      setState(() => draft = draft.copyWith(exercises: exercises));
+      return;
+    }
     final stage = set.effectiveStages[stageIndex];
     final value = await showModalBottomSheet<({double weight, int reps})>(
       context: context,
@@ -365,71 +396,159 @@ class _HistoryDetailState extends State<HistoryDetail> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                context.l10n.setNumber(
-                  context.numbers.integer(exercise.sets[setIndex].number),
-                ),
-                style: const TextStyle(color: subdued),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (
-                    var stageIndex = 0;
-                    stageIndex < exercise.sets[setIndex].effectiveStages.length;
-                    stageIndex++
-                  )
-                    InkWell(
-                      key: ValueKey(
-                        'history-set-$exerciseIndex-$setIndex-$stageIndex',
-                      ),
-                      onTap:
-                          !editing ||
-                              exercise
-                                  .sets[setIndex]
-                                  .effectiveStages[stageIndex]
-                                  .skipped
-                          ? null
-                          : () =>
-                                _editStage(exerciseIndex, setIndex, stageIndex),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                          editing ? 10 : 0,
-                          stageIndex == 0 ? 4 : 8,
-                          editing ? 6 : 0,
-                          4,
+              if (exercise.exercise.exerciseType ==
+                  ExerciseType.setsAndDuration)
+                const SizedBox.shrink()
+              else
+                Text(
+                  exercise.exercise.exerciseType == ExerciseType.durationOnly
+                      ? context.l10n.totalDuration
+                      : context.l10n.setNumber(
+                          context.numbers.integer(
+                            exercise.sets[setIndex].number,
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '${stageIndex > 0 ? '↓ ' : ''}${exercise.sets[setIndex].effectiveStages[stageIndex].skipped ? context.l10n.skipped : context.l10n.stageResult(context.numbers.decimal(exercise.sets[setIndex].effectiveStages[stageIndex].weight), context.numbers.integer(exercise.sets[setIndex].effectiveStages[stageIndex].reps))}',
-                              style: TextStyle(
-                                color:
+                  style: const TextStyle(color: subdued),
+                ),
+              if (exercise.sets[setIndex].targetDurationSeconds != null)
+                InkWell(
+                  key: ValueKey('history-set-$exerciseIndex-$setIndex-0'),
+                  onTap: !editing || exercise.sets[setIndex].skipped
+                      ? null
+                      : () => _editStage(exerciseIndex, setIndex, 0),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      editing ? 10 : 0,
+                      8,
+                      editing ? 6 : 0,
+                      8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          exercise.sets[setIndex].skipped
+                              ? context.l10n.skipped
+                              : exercise.exercise.exerciseType ==
+                                    ExerciseType.setsAndDuration
+                              ? context.l10n.timedSetHistoryLine(
+                                  context.numbers.integer(
+                                    exercise.sets[setIndex].number,
+                                  ),
+                                  context.numbers.clock(
                                     exercise
                                         .sets[setIndex]
-                                        .effectiveStages[stageIndex]
-                                        .skipped
-                                    ? subdued
-                                    : Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (editing &&
-                                !exercise
+                                        .actualDurationSeconds!,
+                                  ),
+                                  context.numbers.clock(
+                                    exercise
+                                        .sets[setIndex]
+                                        .targetDurationSeconds!,
+                                  ),
+                                  exercise.exercise.exerciseType ==
+                                              ExerciseType.setsAndDuration &&
+                                          exercise
+                                                  .sets[setIndex]
+                                                  .actualDurationSeconds! <
+                                              exercise
+                                                  .sets[setIndex]
+                                                  .targetDurationSeconds!
+                                      ? context.l10n.earlySuffix
+                                      : '',
+                                )
+                              : context.l10n.timedSetResult(
+                                  context.numbers.clock(
+                                    exercise
+                                        .sets[setIndex]
+                                        .actualDurationSeconds!,
+                                  ),
+                                  context.numbers.clock(
+                                    exercise
+                                        .sets[setIndex]
+                                        .targetDurationSeconds!,
+                                  ),
+                                  '',
+                                ),
+                          style: TextStyle(
+                            color: exercise.sets[setIndex].skipped
+                                ? subdued
+                                : Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (editing && !exercise.sets[setIndex].skipped) ...[
+                          const SizedBox(width: 8),
+                          const Icon(Icons.edit_outlined, size: 16),
+                        ],
+                      ],
+                    ),
+                  ),
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (
+                      var stageIndex = 0;
+                      stageIndex <
+                          exercise.sets[setIndex].effectiveStages.length;
+                      stageIndex++
+                    )
+                      InkWell(
+                        key: ValueKey(
+                          'history-set-$exerciseIndex-$setIndex-$stageIndex',
+                        ),
+                        onTap:
+                            !editing ||
+                                exercise
                                     .sets[setIndex]
                                     .effectiveStages[stageIndex]
-                                    .skipped) ...[
-                              const SizedBox(width: 8),
-                              const Icon(Icons.edit_outlined, size: 16),
+                                    .skipped
+                            ? null
+                            : () => _editStage(
+                                exerciseIndex,
+                                setIndex,
+                                stageIndex,
+                              ),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(
+                            editing ? 10 : 0,
+                            stageIndex == 0 ? 4 : 8,
+                            editing ? 6 : 0,
+                            4,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${stageIndex > 0 ? '↓ ' : ''}${exercise.sets[setIndex].effectiveStages[stageIndex].skipped ? context.l10n.skipped : context.l10n.stageResult(context.numbers.decimal(exercise.sets[setIndex].effectiveStages[stageIndex].weight), context.numbers.integer(exercise.sets[setIndex].effectiveStages[stageIndex].reps))}',
+                                style: TextStyle(
+                                  color:
+                                      exercise
+                                          .sets[setIndex]
+                                          .effectiveStages[stageIndex]
+                                          .skipped
+                                      ? subdued
+                                      : Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (editing &&
+                                  !exercise
+                                      .sets[setIndex]
+                                      .effectiveStages[stageIndex]
+                                      .skipped) ...[
+                                const SizedBox(width: 8),
+                                const Icon(Icons.edit_outlined, size: 16),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         ),
@@ -503,6 +622,73 @@ class _SetValueEditorState extends State<_SetValueEditor> {
               key: const Key('apply-history-set-values'),
               onPressed: () =>
                   Navigator.pop(context, (weight: weight, reps: reps)),
+              child: Text(context.l10n.done),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _DurationValueEditor extends StatefulWidget {
+  const _DurationValueEditor({required this.initialSeconds});
+
+  final int initialSeconds;
+
+  @override
+  State<_DurationValueEditor> createState() => _DurationValueEditorState();
+}
+
+class _DurationValueEditorState extends State<_DurationValueEditor> {
+  late int minutes = widget.initialSeconds ~/ 60;
+  late int seconds = widget.initialSeconds % 60;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SizedBox(
+      height: 480,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.l10n.editActualDuration,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 20),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: NumericWheel(
+                      key: const Key('history-duration-minutes'),
+                      label: context.l10n.minutes,
+                      initialIndex: minutes.clamp(0, 1440),
+                      count: 1441,
+                      valueLabel: context.numbers.integer,
+                      onChanged: (value) => minutes = value,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: NumericWheel(
+                      key: const Key('history-duration-seconds'),
+                      label: context.l10n.seconds,
+                      initialIndex: seconds,
+                      count: 60,
+                      valueLabel: context.numbers.twoDigits,
+                      onChanged: (value) => seconds = value,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              key: const Key('apply-history-duration'),
+              onPressed: () => Navigator.pop(context, minutes * 60 + seconds),
               child: Text(context.l10n.done),
             ),
           ],

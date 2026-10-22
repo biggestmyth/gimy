@@ -2,6 +2,8 @@ import 'package:uuid/uuid.dart';
 
 String newId() => const Uuid().v4();
 
+enum ExerciseType { standard, setsAndDuration, durationOnly }
+
 class StageTemplate {
   const StageTemplate({required this.weight, required this.reps});
   final double weight;
@@ -45,6 +47,8 @@ class ProgramExercise {
     required this.sets,
     required this.reps,
     required this.weight,
+    this.exerciseType = ExerciseType.standard,
+    this.defaultDurationSeconds,
     this.supersetGroupId,
     this.dropSetEnabled = false,
     this.dropCount = 0,
@@ -56,6 +60,8 @@ class ProgramExercise {
   final int sets;
   final int reps;
   final double weight;
+  final ExerciseType exerciseType;
+  final int? defaultDurationSeconds;
   final String? supersetGroupId;
   final bool dropSetEnabled;
   final int dropCount;
@@ -91,14 +97,21 @@ class ProgramExercise {
 
   bool get valid =>
       name.trim().isNotEmpty &&
-      sets >= 1 &&
-      sets <= 30 &&
-      reps >= 1 &&
-      reps <= 100 &&
-      weight.isFinite &&
-      weight >= 0 &&
-      weight <= 500 &&
-      (weight * 2 - (weight * 2).round()).abs() < .001 &&
+      (exerciseType == ExerciseType.durationOnly
+          ? sets == 1
+          : sets >= 1 && sets <= 30) &&
+      (exerciseType == ExerciseType.standard
+          ? reps >= 1 &&
+                reps <= 100 &&
+                weight.isFinite &&
+                weight >= 0 &&
+                weight <= 500 &&
+                (weight * 2 - (weight * 2).round()).abs() < .001
+          : defaultDurationSeconds != null &&
+                defaultDurationSeconds! >= 1 &&
+                defaultDurationSeconds! <= 3599) &&
+      (exerciseType == ExerciseType.standard ||
+          (!dropSetEnabled && !pyramidEnabled && setTemplates.isEmpty)) &&
       dropCount >= 0 &&
       setTemplates.every((s) => s.valid && s.number <= sets) &&
       setTemplates.map((s) => s.number).toSet().length == setTemplates.length &&
@@ -108,6 +121,8 @@ class ProgramExercise {
     int? sets,
     int? reps,
     double? weight,
+    ExerciseType? exerciseType,
+    int? defaultDurationSeconds,
     String? supersetGroupId,
     bool clearSuperset = false,
     bool? dropSetEnabled,
@@ -120,6 +135,9 @@ class ProgramExercise {
     sets: sets ?? this.sets,
     reps: reps ?? this.reps,
     weight: weight ?? this.weight,
+    exerciseType: exerciseType ?? this.exerciseType,
+    defaultDurationSeconds:
+        defaultDurationSeconds ?? this.defaultDurationSeconds,
     supersetGroupId: clearSuperset
         ? null
         : supersetGroupId ?? this.supersetGroupId,
@@ -134,6 +152,8 @@ class ProgramExercise {
     'sets': sets,
     'reps': reps,
     'weight': weight,
+    'exerciseType': exerciseType.name,
+    'defaultDurationSeconds': defaultDurationSeconds,
     'supersetGroupId': supersetGroupId,
     'dropSetEnabled': dropSetEnabled,
     'dropCount': dropCount,
@@ -146,6 +166,11 @@ class ProgramExercise {
     sets: j['sets'] as int,
     reps: j['reps'] as int,
     weight: (j['weight'] as num).toDouble(),
+    exerciseType: ExerciseType.values.firstWhere(
+      (value) => value.name == (j['exerciseType'] as String? ?? 'standard'),
+      orElse: () => ExerciseType.standard,
+    ),
+    defaultDurationSeconds: j['defaultDurationSeconds'] as int?,
     supersetGroupId: j['supersetGroupId'] as String?,
     dropSetEnabled: j['dropSetEnabled'] as bool? ?? false,
     dropCount: j['dropCount'] as int? ?? 0,
@@ -285,6 +310,8 @@ class SetLog {
     required this.skipped,
     required this.completedAt,
     this.stages = const [],
+    this.targetDurationSeconds,
+    this.actualDurationSeconds,
   });
   final int number;
   final double weight;
@@ -292,6 +319,8 @@ class SetLog {
   final bool skipped;
   final DateTime completedAt;
   final List<StageLog> stages;
+  final int? targetDurationSeconds;
+  final int? actualDurationSeconds;
   List<StageLog> get effectiveStages => stages.isEmpty
       ? [
           StageLog(
@@ -310,6 +339,8 @@ class SetLog {
     'skipped': skipped,
     'completedAt': completedAt.toIso8601String(),
     'stages': stages.map((s) => s.toJson()).toList(),
+    'targetDurationSeconds': targetDurationSeconds,
+    'actualDurationSeconds': actualDurationSeconds,
   };
   factory SetLog.fromJson(Map<String, dynamic> j) => SetLog(
     number: j['number'] as int,
@@ -320,6 +351,8 @@ class SetLog {
     stages: (j['stages'] as List? ?? const [])
         .map((s) => StageLog.fromJson(Map<String, dynamic>.from(s as Map)))
         .toList(),
+    targetDurationSeconds: j['targetDurationSeconds'] as int?,
+    actualDurationSeconds: j['actualDurationSeconds'] as int?,
   );
 }
 

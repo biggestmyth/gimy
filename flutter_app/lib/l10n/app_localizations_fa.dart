@@ -275,6 +275,27 @@ class AppLocalizationsFa extends AppLocalizations {
   String get setOptions => 'گزینه‌های ست';
 
   @override
+  String get exerciseTypeStandard => 'ست · تکرار · وزن';
+
+  @override
+  String get exerciseTypeSetsAndDuration => 'ست · زمان';
+
+  @override
+  String get exerciseTypeDurationOnly => 'زمان کل';
+
+  @override
+  String get durationPerSet => 'زمان هر ست (دقیقه:ثانیه)';
+
+  @override
+  String get totalDuration => 'زمان کل';
+
+  @override
+  String get durationInputHint => 'از ۰۰:۰۱ تا ۵۹:۵۹ وارد کن';
+
+  @override
+  String get durationInputError => 'زمانی از ۰۰:۰۱ تا ۵۹:۵۹ وارد کن.';
+
+  @override
   String get addToSuperset => 'افزودن به سوپرست';
 
   @override
@@ -350,6 +371,16 @@ class AppLocalizationsFa extends AppLocalizations {
     String options,
   ) {
     return '$sets ست × $reps تکرار · $weight کیلوگرم$options';
+  }
+
+  @override
+  String setsDurationSummary(String sets, String duration) {
+    return '$sets ست × $duration';
+  }
+
+  @override
+  String totalDurationSummary(String duration) {
+    return 'کل · $duration';
   }
 
   @override
@@ -540,6 +571,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get editSetValues => 'ویرایش مقادیر ست';
 
   @override
+  String get editActualDuration => 'ویرایش زمان واقعی';
+
+  @override
   String get deleteSession => 'حذف جلسه';
 
   @override
@@ -584,6 +618,24 @@ class AppLocalizationsFa extends AppLocalizations {
   String stageResult(String weight, String reps) {
     return '$weight کیلوگرم × $reps';
   }
+
+  @override
+  String timedSetResult(String actual, String target, String early) {
+    return '$actual / $target$early';
+  }
+
+  @override
+  String timedSetHistoryLine(
+    String number,
+    String actual,
+    String target,
+    String early,
+  ) {
+    return 'ست $number — $actual / $target$early';
+  }
+
+  @override
+  String get earlySuffix => ' · زودتر';
 
   @override
   String get progressEmpty =>
@@ -696,6 +748,23 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get repetitions => 'تکرار';
+
+  @override
+  String get elapsedTime => 'زمان سپری‌شده';
+
+  @override
+  String get timeRemaining => 'زمان باقی‌مانده';
+
+  @override
+  String targetDuration(String duration) {
+    return 'هدف $duration';
+  }
+
+  @override
+  String get startTimer => 'شروع';
+
+  @override
+  String get completeTimedExercise => 'پایان';
 
   @override
   String get completeStage => 'ثبت مرحله';

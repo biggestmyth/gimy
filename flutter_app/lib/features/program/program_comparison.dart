@@ -16,6 +16,8 @@ ProgramExercise _copyExercise(ProgramExercise exercise) => ProgramExercise(
   sets: exercise.sets,
   reps: exercise.reps,
   weight: exercise.weight,
+  exerciseType: exercise.exerciseType,
+  defaultDurationSeconds: exercise.defaultDurationSeconds,
   supersetGroupId: exercise.supersetGroupId,
   dropSetEnabled: exercise.dropSetEnabled,
   dropCount: exercise.dropCount,
@@ -49,6 +51,8 @@ bool _exercisesEqual(ProgramExercise a, ProgramExercise b) =>
     a.sets == b.sets &&
     a.reps == b.reps &&
     a.weight == b.weight &&
+    a.exerciseType == b.exerciseType &&
+    a.defaultDurationSeconds == b.defaultDurationSeconds &&
     a.supersetGroupId == b.supersetGroupId &&
     a.dropSetEnabled == b.dropSetEnabled &&
     a.dropCount == b.dropCount &&

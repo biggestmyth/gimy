@@ -137,14 +137,21 @@ class _WorkoutEditorState extends State<WorkoutEditor> {
               child: const Icon(Icons.drag_indicator, color: subdued),
             ),
       title: Text(l10n.orderedName(numbers.integer(index + 1), e.name)),
-      subtitle: Text(
-        l10n.setsRepsWeight(
+      subtitle: Text(switch (e.exerciseType) {
+        ExerciseType.standard => l10n.setsRepsWeight(
           numbers.integer(e.sets),
           numbers.integer(e.reps),
           numbers.decimal(e.weight),
           options,
         ),
-      ),
+        ExerciseType.setsAndDuration => l10n.setsDurationSummary(
+          numbers.integer(e.sets),
+          numbers.clock(e.defaultDurationSeconds!),
+        ),
+        ExerciseType.durationOnly => l10n.totalDurationSummary(
+          numbers.clock(e.defaultDurationSeconds!),
+        ),
+      }),
       onTap: () => edit(index),
       trailing: PopupMenuButton<String>(
         tooltip: l10n.exerciseOptions(e.name),

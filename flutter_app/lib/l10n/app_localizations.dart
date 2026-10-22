@@ -566,6 +566,48 @@ abstract class AppLocalizations {
   /// **'Set Options'**
   String get setOptions;
 
+  /// No description provided for @exerciseTypeStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets · reps · weight'**
+  String get exerciseTypeStandard;
+
+  /// No description provided for @exerciseTypeSetsAndDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets · duration'**
+  String get exerciseTypeSetsAndDuration;
+
+  /// No description provided for @exerciseTypeDurationOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Total duration'**
+  String get exerciseTypeDurationOnly;
+
+  /// No description provided for @durationPerSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration per set (mm:ss)'**
+  String get durationPerSet;
+
+  /// No description provided for @totalDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Total duration'**
+  String get totalDuration;
+
+  /// No description provided for @durationInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use mm:ss, from 00:01 to 59:59'**
+  String get durationInputHint;
+
+  /// No description provided for @durationInputError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a duration from 00:01 to 59:59.'**
+  String get durationInputError;
+
   /// No description provided for @addToSuperset.
   ///
   /// In en, this message translates to:
@@ -702,6 +744,18 @@ abstract class AppLocalizations {
     String weight,
     String options,
   );
+
+  /// No description provided for @setsDurationSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{sets} sets × {duration}'**
+  String setsDurationSummary(String sets, String duration);
+
+  /// No description provided for @totalDurationSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Total · {duration}'**
+  String totalDurationSummary(String duration);
 
   /// No description provided for @dropSetSuffix.
   ///
@@ -1045,6 +1099,12 @@ abstract class AppLocalizations {
   /// **'Edit set values'**
   String get editSetValues;
 
+  /// No description provided for @editActualDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit actual duration'**
+  String get editActualDuration;
+
   /// No description provided for @deleteSession.
   ///
   /// In en, this message translates to:
@@ -1115,6 +1175,29 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{weight} kg × {reps}'**
   String stageResult(String weight, String reps);
+
+  /// No description provided for @timedSetResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{actual} / {target}{early}'**
+  String timedSetResult(String actual, String target, String early);
+
+  /// No description provided for @timedSetHistoryLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {number} — {actual} / {target}{early}'**
+  String timedSetHistoryLine(
+    String number,
+    String actual,
+    String target,
+    String early,
+  );
+
+  /// No description provided for @earlySuffix.
+  ///
+  /// In en, this message translates to:
+  /// **' · early'**
+  String get earlySuffix;
 
   /// No description provided for @progressEmpty.
   ///
@@ -1313,6 +1396,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'repetitions'**
   String get repetitions;
+
+  /// No description provided for @elapsedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'ELAPSED TIME'**
+  String get elapsedTime;
+
+  /// No description provided for @timeRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'TIME REMAINING'**
+  String get timeRemaining;
+
+  /// No description provided for @targetDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Target {duration}'**
+  String targetDuration(String duration);
+
+  /// No description provided for @startTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get startTimer;
+
+  /// No description provided for @completeTimedExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get completeTimedExercise;
 
   /// No description provided for @completeStage.
   ///

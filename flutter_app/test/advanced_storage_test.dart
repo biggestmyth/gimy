@@ -21,7 +21,7 @@ void main() {
 
     expect(data.settings.hasChosenLanguage, false);
     expect(data.settings.languageCode, 'en');
-    expect(await (await repo.database).getVersion(), 5);
+    expect(await (await repo.database).getVersion(), 6);
     await repo.close();
     temp.deleteSync(recursive: true);
   });
@@ -119,7 +119,7 @@ void main() {
     temp.deleteSync(recursive: true);
   });
 
-  for (final version in [1, 2, 3, 4]) {
+  for (final version in [1, 2, 3, 4, 5]) {
     test(
       'real schema v$version migration preserves old program/history/active draft/settings',
       () async {
@@ -168,6 +168,11 @@ void main() {
                 );
                 await db.execute(
                   'ALTER TABLE settings ADD COLUMN has_seen_workout_tour INTEGER NOT NULL DEFAULT 0',
+                );
+              }
+              if (version >= 5) {
+                await db.execute(
+                  'ALTER TABLE settings ADD COLUMN has_chosen_language INTEGER NOT NULL DEFAULT 1',
                 );
               }
             },
@@ -300,10 +305,18 @@ void main() {
         );
         expect(data.settings.restSeconds, 120);
         expect(data.settings.hasChosenLanguage, true);
-        expect(data.settings.languageCode, 'en');
+        expect(data.settings.languageCode, version < 5 ? 'en' : 'fa');
+        expect(
+          data.workouts.single.exercises.single.exerciseType,
+          ExerciseType.standard,
+        );
+        expect(
+          data.workouts.single.exercises.single.defaultDurationSeconds,
+          isNull,
+        );
         expect(data.settings.hasSeenHomeTour, false);
         expect(data.settings.hasSeenWorkoutTour, false);
-        expect(await (await repo.database).getVersion(), 5);
+        expect(await (await repo.database).getVersion(), 6);
         await repo.close();
         temp.deleteSync(recursive: true);
       },

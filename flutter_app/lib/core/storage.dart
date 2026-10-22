@@ -20,85 +20,99 @@ class SqliteGimyRepository implements GimyRepository {
   final String? path;
   final DatabaseFactory factory;
   Database? _database;
-  Future<Database> get database async =>
-      _database ??= await factory.openDatabase(
-        path ?? '${await getDatabasesPath()}/gimy_v1.db',
-        options: OpenDatabaseOptions(
-          version: 5,
-          onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
-          onCreate: (db, version) async {
-            await db.execute('CREATE TABLE local_user (id TEXT PRIMARY KEY)');
-            await db.execute(
-              'CREATE TABLE program (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES local_user(id))',
-            );
-            await db.execute(
-              'CREATE TABLE workout (id TEXT PRIMARY KEY, program_id TEXT NOT NULL REFERENCES program(id), name TEXT NOT NULL, order_index INTEGER NOT NULL)',
-            );
-            await db.execute(
-              'CREATE TABLE exercise (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL REFERENCES workout(id) ON DELETE CASCADE, name TEXT NOT NULL, order_index INTEGER NOT NULL, default_sets INTEGER NOT NULL CHECK(default_sets >= 1), default_reps INTEGER NOT NULL CHECK(default_reps >= 1), default_weight REAL NOT NULL CHECK(default_weight >= 0), advanced_json TEXT NOT NULL DEFAULT \'{}\')',
-            );
-            await db.execute(
-              'CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), rest_enabled INTEGER NOT NULL, rest_seconds INTEGER NOT NULL, next_workout_index INTEGER NOT NULL, language_code TEXT NOT NULL DEFAULT \'en\', has_chosen_language INTEGER NOT NULL DEFAULT 0, seen_tips TEXT NOT NULL DEFAULT \'[]\', has_seen_home_tour INTEGER NOT NULL DEFAULT 0, has_seen_workout_tour INTEGER NOT NULL DEFAULT 0)',
-            );
-            await db.execute(
-              'CREATE TABLE active_session (id INTEGER PRIMARY KEY CHECK(id = 1), snapshot TEXT NOT NULL)',
-            );
-            await db.execute(
-              'CREATE TABLE session (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL, workout_name TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL, follows_rotation INTEGER NOT NULL)',
-            );
-            await db.execute(
-              'CREATE TABLE session_exercise (id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES session(id), exercise_id TEXT NOT NULL, name TEXT NOT NULL, order_index INTEGER NOT NULL, skipped INTEGER NOT NULL, planned_sets INTEGER NOT NULL, default_reps INTEGER NOT NULL, default_weight REAL NOT NULL, snapshot_json TEXT NOT NULL DEFAULT \'{}\')',
-            );
-            await db.execute(
-              'CREATE TABLE session_set (exercise_session_id TEXT NOT NULL REFERENCES session_exercise(id), set_number INTEGER NOT NULL, weight REAL NOT NULL, reps INTEGER NOT NULL, skipped INTEGER NOT NULL, completed_at TEXT NOT NULL, stages_json TEXT NOT NULL DEFAULT \'[]\', PRIMARY KEY(exercise_session_id, set_number))',
-            );
-            await db.insert('local_user', {'id': 'local-user'});
-            await db.insert('program', {
-              'id': 'personal-program',
-              'user_id': 'local-user',
-            });
-            await _putSettings(db, const AppSettings());
-          },
-          onUpgrade: (db, oldVersion, newVersion) async {
-            if (oldVersion < 2) {
-              await db.execute(
-                "ALTER TABLE settings ADD COLUMN language_code TEXT NOT NULL DEFAULT 'en'",
-              );
-              await db.execute(
-                "ALTER TABLE settings ADD COLUMN seen_tips TEXT NOT NULL DEFAULT '[]'",
-              );
-              await db.execute(
-                "ALTER TABLE exercise ADD COLUMN advanced_json TEXT NOT NULL DEFAULT '{}' ",
-              );
-              await db.execute(
-                "ALTER TABLE session_set ADD COLUMN stages_json TEXT NOT NULL DEFAULT '[]'",
-              );
-            }
-            if (oldVersion < 3) {
-              await db.execute(
-                "ALTER TABLE session_exercise ADD COLUMN snapshot_json TEXT NOT NULL DEFAULT '{}'",
-              );
-            }
-            if (oldVersion < 4) {
-              await db.execute(
-                'ALTER TABLE settings ADD COLUMN has_seen_home_tour INTEGER NOT NULL DEFAULT 0',
-              );
-              await db.execute(
-                'ALTER TABLE settings ADD COLUMN has_seen_workout_tour INTEGER NOT NULL DEFAULT 0',
-              );
-            }
-            if (oldVersion < 5) {
-              await db.execute(
-                'ALTER TABLE settings ADD COLUMN has_chosen_language INTEGER NOT NULL DEFAULT 1',
-              );
-              await db.update('settings', {
-                'has_chosen_language': 1,
-                'language_code': 'en',
-              });
-            }
-          },
-        ),
-      );
+  Future<Database>
+  get database async => _database ??= await factory.openDatabase(
+    path ?? '${await getDatabasesPath()}/gimy_v1.db',
+    options: OpenDatabaseOptions(
+      version: 6,
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onCreate: (db, version) async {
+        await db.execute('CREATE TABLE local_user (id TEXT PRIMARY KEY)');
+        await db.execute(
+          'CREATE TABLE program (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES local_user(id))',
+        );
+        await db.execute(
+          'CREATE TABLE workout (id TEXT PRIMARY KEY, program_id TEXT NOT NULL REFERENCES program(id), name TEXT NOT NULL, order_index INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE exercise (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL REFERENCES workout(id) ON DELETE CASCADE, name TEXT NOT NULL, order_index INTEGER NOT NULL, default_sets INTEGER NOT NULL CHECK(default_sets >= 1), default_reps INTEGER NOT NULL CHECK(default_reps >= 1), default_weight REAL NOT NULL CHECK(default_weight >= 0), exercise_type TEXT NOT NULL DEFAULT \'standard\', default_duration_seconds INTEGER, advanced_json TEXT NOT NULL DEFAULT \'{}\')',
+        );
+        await db.execute(
+          'CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), rest_enabled INTEGER NOT NULL, rest_seconds INTEGER NOT NULL, next_workout_index INTEGER NOT NULL, language_code TEXT NOT NULL DEFAULT \'en\', has_chosen_language INTEGER NOT NULL DEFAULT 0, seen_tips TEXT NOT NULL DEFAULT \'[]\', has_seen_home_tour INTEGER NOT NULL DEFAULT 0, has_seen_workout_tour INTEGER NOT NULL DEFAULT 0)',
+        );
+        await db.execute(
+          'CREATE TABLE active_session (id INTEGER PRIMARY KEY CHECK(id = 1), snapshot TEXT NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE session (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL, workout_name TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL, follows_rotation INTEGER NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE session_exercise (id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES session(id), exercise_id TEXT NOT NULL, name TEXT NOT NULL, order_index INTEGER NOT NULL, skipped INTEGER NOT NULL, planned_sets INTEGER NOT NULL, default_reps INTEGER NOT NULL, default_weight REAL NOT NULL, snapshot_json TEXT NOT NULL DEFAULT \'{}\')',
+        );
+        await db.execute(
+          'CREATE TABLE session_set (exercise_session_id TEXT NOT NULL REFERENCES session_exercise(id), set_number INTEGER NOT NULL, weight REAL NOT NULL, reps INTEGER NOT NULL, skipped INTEGER NOT NULL, completed_at TEXT NOT NULL, stages_json TEXT NOT NULL DEFAULT \'[]\', target_duration_seconds INTEGER, actual_duration_seconds INTEGER, PRIMARY KEY(exercise_session_id, set_number))',
+        );
+        await db.insert('local_user', {'id': 'local-user'});
+        await db.insert('program', {
+          'id': 'personal-program',
+          'user_id': 'local-user',
+        });
+        await _putSettings(db, const AppSettings());
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            "ALTER TABLE settings ADD COLUMN language_code TEXT NOT NULL DEFAULT 'en'",
+          );
+          await db.execute(
+            "ALTER TABLE settings ADD COLUMN seen_tips TEXT NOT NULL DEFAULT '[]'",
+          );
+          await db.execute(
+            "ALTER TABLE exercise ADD COLUMN advanced_json TEXT NOT NULL DEFAULT '{}' ",
+          );
+          await db.execute(
+            "ALTER TABLE session_set ADD COLUMN stages_json TEXT NOT NULL DEFAULT '[]'",
+          );
+        }
+        if (oldVersion < 3) {
+          await db.execute(
+            "ALTER TABLE session_exercise ADD COLUMN snapshot_json TEXT NOT NULL DEFAULT '{}'",
+          );
+        }
+        if (oldVersion < 4) {
+          await db.execute(
+            'ALTER TABLE settings ADD COLUMN has_seen_home_tour INTEGER NOT NULL DEFAULT 0',
+          );
+          await db.execute(
+            'ALTER TABLE settings ADD COLUMN has_seen_workout_tour INTEGER NOT NULL DEFAULT 0',
+          );
+        }
+        if (oldVersion < 5) {
+          await db.execute(
+            'ALTER TABLE settings ADD COLUMN has_chosen_language INTEGER NOT NULL DEFAULT 1',
+          );
+          await db.update('settings', {
+            'has_chosen_language': 1,
+            'language_code': 'en',
+          });
+        }
+        if (oldVersion < 6) {
+          await db.execute(
+            "ALTER TABLE exercise ADD COLUMN exercise_type TEXT NOT NULL DEFAULT 'standard'",
+          );
+          await db.execute(
+            'ALTER TABLE exercise ADD COLUMN default_duration_seconds INTEGER',
+          );
+          await db.execute(
+            'ALTER TABLE session_set ADD COLUMN target_duration_seconds INTEGER',
+          );
+          await db.execute(
+            'ALTER TABLE session_set ADD COLUMN actual_duration_seconds INTEGER',
+          );
+        }
+      },
+    ),
+  );
 
   static Future<void> _putSettings(
     DatabaseExecutor db,
@@ -144,6 +158,8 @@ class SqliteGimyRepository implements GimyRepository {
                   'sets': e['default_sets'],
                   'reps': e['default_reps'],
                   'weight': e['default_weight'],
+                  'exerciseType': e['exercise_type'],
+                  'defaultDurationSeconds': e['default_duration_seconds'],
                 }),
               )
               .toList(),
@@ -213,6 +229,8 @@ class SqliteGimyRepository implements GimyRepository {
                               ),
                             )
                             .toList(),
+                    targetDurationSeconds: s['target_duration_seconds'] as int?,
+                    actualDurationSeconds: s['actual_duration_seconds'] as int?,
                   ),
                 )
                 .toList(),
@@ -275,6 +293,8 @@ class SqliteGimyRepository implements GimyRepository {
             'default_sets': e.sets,
             'default_reps': e.reps,
             'default_weight': e.weight,
+            'exercise_type': e.exerciseType.name,
+            'default_duration_seconds': e.defaultDurationSeconds,
             'advanced_json': jsonEncode({
               'supersetGroupId': e.supersetGroupId,
               'dropSetEnabled': e.dropSetEnabled,
@@ -348,6 +368,8 @@ class SqliteGimyRepository implements GimyRepository {
             'stages_json': jsonEncode(
               s.stages.map((stage) => stage.toJson()).toList(),
             ),
+            'target_duration_seconds': s.targetDurationSeconds,
+            'actual_duration_seconds': s.actualDurationSeconds,
           });
         }
       }
@@ -377,6 +399,8 @@ class SqliteGimyRepository implements GimyRepository {
               'stages_json': jsonEncode(
                 set.stages.map((stage) => stage.toJson()).toList(),
               ),
+              'target_duration_seconds': set.targetDurationSeconds,
+              'actual_duration_seconds': set.actualDurationSeconds,
             },
             where: 'exercise_session_id = ? AND set_number = ?',
             whereArgs: [exerciseSessionId, set.number],
