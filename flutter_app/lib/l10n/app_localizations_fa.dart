@@ -952,4 +952,64 @@ class AppLocalizationsFa extends AppLocalizations {
   String weekActivitySummary(String date, String count) {
     return 'هفتهٔ $date: $count تمرین';
   }
+
+  @override
+  String get backupActions => 'پشتیبان برنامه و تاریخچه';
+
+  @override
+  String get exportBackup => 'خروجی برنامه و تاریخچه';
+
+  @override
+  String get importBackup => 'ورود برنامه و تاریخچه';
+
+  @override
+  String get backupExported => 'فایل پشتیبان با موفقیت ذخیره شد.';
+
+  @override
+  String get backupFileError => 'بازکردن یا ذخیره فایل پشتیبان ممکن نبود.';
+
+  @override
+  String get backupInvalid => 'این فایل، پشتیبان معتبر Gimy نیست.';
+
+  @override
+  String get backupNewerVersion =>
+      'این پشتیبان با نسخه جدیدتری از Gimy ساخته شده است.';
+
+  @override
+  String get backupDuplicateIds =>
+      'فایل پشتیبان رکورد تکراری دارد و ورود امن آن ممکن نیست.';
+
+  @override
+  String get backupTooLarge =>
+      'حجم این فایل پشتیبان برای ورود بیش از حد زیاد است.';
+
+  @override
+  String get finishActiveToImport =>
+      'پیش از ورود پشتیبان، تمرین فعال را تمام کن.';
+
+  @override
+  String get importBackupTitle => 'ورود فایل پشتیبان';
+
+  @override
+  String importBackupPreview(String workouts, String sessions) {
+    return 'این فایل شامل $workouts تمرین و $sessions جلسه تکمیل‌شده است. ادغام، داده‌های فعلی را نگه می‌دارد؛ جایگزینی، برنامه و تاریخچه را بازنویسی می‌کند.';
+  }
+
+  @override
+  String get mergeBackup => 'ادغام';
+
+  @override
+  String get replaceBackup => 'جایگزینی';
+
+  @override
+  String get replaceBackupTitle => 'برنامه و تاریخچه جایگزین شوند؟';
+
+  @override
+  String get replaceBackupBody =>
+      'برنامه و تاریخچه فعلی جایگزین می‌شوند. تنظیمات تغییری نمی‌کنند و Gimy ابتدا یک پشتیبان ایمنی محلی می‌سازد.';
+
+  @override
+  String backupImported(String workouts, String sessions, String skipped) {
+    return '$workouts تمرین و $sessions جلسه وارد شد؛ $skipped مورد تکراری رد شد.';
+  }
 }

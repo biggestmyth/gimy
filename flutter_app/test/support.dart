@@ -115,4 +115,10 @@ class MemoryRepository implements GimyRepository {
       history: state.history.where((item) => item.id != sessionId).toList(),
     );
   }
+
+  @override
+  Future<void> replaceState(LocalState replacement) async {
+    await check();
+    state = replacement;
+  }
 }

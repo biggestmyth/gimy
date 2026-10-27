@@ -949,4 +949,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String weekActivitySummary(String date, String count) {
     return 'Week of $date: $count workouts';
   }
+
+  @override
+  String get backupActions => 'Plan and history backup';
+
+  @override
+  String get exportBackup => 'Export plan & history';
+
+  @override
+  String get importBackup => 'Import plan & history';
+
+  @override
+  String get backupExported => 'Backup exported successfully.';
+
+  @override
+  String get backupFileError => 'The backup file could not be opened or saved.';
+
+  @override
+  String get backupInvalid => 'This is not a valid Gimy backup file.';
+
+  @override
+  String get backupNewerVersion =>
+      'This backup was created by a newer version of Gimy.';
+
+  @override
+  String get backupDuplicateIds =>
+      'The backup contains duplicate records and cannot be imported safely.';
+
+  @override
+  String get backupTooLarge => 'This backup is too large to import.';
+
+  @override
+  String get finishActiveToImport =>
+      'Finish the active workout before importing a backup.';
+
+  @override
+  String get importBackupTitle => 'Import backup';
+
+  @override
+  String importBackupPreview(String workouts, String sessions) {
+    return 'This file contains $workouts workouts and $sessions completed sessions. Merge keeps current data; Replace overwrites plan and history.';
+  }
+
+  @override
+  String get mergeBackup => 'Merge';
+
+  @override
+  String get replaceBackup => 'Replace';
+
+  @override
+  String get replaceBackupTitle => 'Replace plan and history?';
+
+  @override
+  String get replaceBackupBody =>
+      'Your current plan and history will be replaced. Settings stay unchanged, and Gimy creates a local safety backup first.';
+
+  @override
+  String backupImported(String workouts, String sessions, String skipped) {
+    return 'Imported $workouts workouts and $sessions sessions; skipped $skipped duplicates.';
+  }
 }

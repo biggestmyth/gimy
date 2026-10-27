@@ -1,8 +1,8 @@
-# Gimy 2.2.0 — نسخه پایدار و امن
+# Gimy 2.3.0 — نسخه توسعه‌یافته بر پایه نسخه امن ۲٫۲
 
-این سند مرجع کامل نسخه `2.2.0+13` اپلیکیشن **Gimy** است. این نسخه با tagهای
-`v2.2.0` و `safe-stable-v2.2.0` به‌عنوان پایدارترین baseline پروژه نگهداری
-می‌شود.
+این سند مرجع نسخه `2.3.0+14` اپلیکیشن **Gimy** است. توسعه روی baseline پایدار
+`2.2.0+13` انجام شده و tagهای `v2.2.0` و `safe-stable-v2.2.0` همچنان بدون تغییر
+برای بازیابی نسخه امن نگهداری می‌شوند.
 
 Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی است که کاملاً آفلاین کار
 می‌کند. کاربر برنامه تمرینی خودش را وارد می‌کند، تمرین‌ها را به ترتیب انجام
@@ -17,25 +17,27 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 | مورد | مقدار |
 | --- | --- |
 | نام اپ | Gimy |
-| نسخه نمایشی | `2.2.0` |
-| Android versionCode | `13` |
+| نسخه نمایشی | `2.3.0` |
+| Android versionCode | `14` |
 | Package ID نسخه release | `com.gimy.app` |
 | Package ID تست دستگاه | `com.gimy.app.acceptance` |
 | حداقل Android | Android 7.0 / API 24 |
 | target SDK اعتبارسنجی‌شده | API 36 |
 | جهت نمایش | فقط Portrait |
 | زبان‌ها | فارسی و انگلیسی |
-| ذخیره‌سازی | SQLite محلی، schema version 4 |
+| ذخیره‌سازی | SQLite محلی، schema version 8 + Export/Import JSON |
 | نیاز به اینترنت در release | ندارد |
 | حساب کاربری و backend | ندارد |
-| commit پایدار | `912e17d822226ca0bea32b01b62b7202d3d5d083` |
-| tag امن | `safe-stable-v2.2.0` |
+| baseline پایدار | `912e17d822226ca0bea32b01b62b7202d3d5d083` |
+| tag بازیابی امن | `safe-stable-v2.2.0` |
 
 ## قابلیت‌های اصلی
 
 ### ۱. راه‌اندازی اولیه برنامه تمرینی
 
-- معرفی کوتاه عملکرد اپ در اولین اجرا.
+- انتخاب فارسی یا انگلیسی پیش از onboarding در اولین اجرا؛ انتخاب نصب‌های قبلی
+  در migration حفظ می‌شود.
+- معرفی کوتاه عملکرد اپ در زبان و جهت انتخاب‌شده.
 - انتخاب تعداد روزها یا تمرین‌های مستقل برنامه از ۱ تا ۲۰.
 - ساخت مرحله‌به‌مرحله هر Workout با نام دلخواه.
 - افزودن حداقل یک حرکت به هر Workout.
@@ -64,6 +66,8 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 
 #### Superset
 
+- ساخت Superset نام‌دار با ۱ تا ۱۰ عضو در یک flow قابل اسکرول.
+- نمایش فرم مستقل Add Exercise برای تعداد اعضای انتخاب‌شده.
 - ساخت گروه Superset جدید یا اضافه‌کردن حرکت به گروه موجود.
 - نگهداری اعضای هر Superset به‌صورت یک بلوک پیوسته.
 - جابه‌جایی کل بلوک Superset در برنامه.
@@ -111,6 +115,12 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
   استفاده می‌شود.
 - ذخیره هر ثبت یا Skip پیش از رفتن به مرحله بعد.
 - جلوگیری از ثبت تکراری با قفل `busy` تا پایان عملیات ذخیره‌سازی.
+- سه نوع حرکت: وزن/تکرار عادی، چند ست زمان‌دار و یک فعالیت فقط زمان‌دار.
+- تایمر حرکت زمان‌دار با نمایش زمان هدف و سپری‌شده، پایان زودتر، Skip و ثبت
+  نتیجه واقعی در snapshot و History.
+- اکشن `Send to Next` برای جابه‌جایی قطعی بلوک حرکت فعلی با بلوک بعدی؛ برای
+  Superset کل گروه با هم منتقل می‌شود و Setهای قبلاً ثبت‌شده همراه snapshot همان
+  حرکت باقی می‌مانند. این اکشن روی آخرین بلوک غیرفعال است.
 
 #### رفتار Skip
 
@@ -133,8 +143,11 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 - امکان ردکردن استراحت.
 - زمان پایان استراحت به‌صورت absolute deadline ذخیره می‌شود؛ بنابراین رفتن اپ به
   background زمان را متوقف نمی‌کند و با Resume مقدار صحیح محاسبه می‌شود.
-- این نسخه notification یا foreground service برای پایان استراحت ندارد؛ شمارش
-  و اعلان فقط داخل UI اپ است.
+- صفحه Rest حرکت/ست/Superset بعدی یا پیام پایان جلسه را نشان می‌دهد.
+- پایان Rest با notification اختصاصی و vibration اعلام می‌شود؛ permission اعلان
+  در Androidهای جدید یک بار درخواست می‌شود و رد آن مانع ادامه تمرین نیست.
+- ثبت set جدید، Skip Rest یا پایان جلسه اعلان قبلی را cancel می‌کند و یک شناسه
+  ثابت از اعلان تکراری جلوگیری می‌کند.
 
 ### ۷. خلاصه و ذخیره جلسه
 
@@ -149,15 +162,21 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 - ذخیره نهایی idempotent است؛ تلاش مجدد با همان شناسه جلسه باعث ثبت دوباره یا
   دوبار جلو رفتن چرخه نمی‌شود.
 
-### ۸. History
+### ۸. History و Backup
 
 - نمایش جلسات کامل‌شده از جدید به قدیم.
 - نمایش تاریخ، ساعت، مدت و تعداد Setهای کامل‌شده.
-- صفحه جزئیات Read-only برای هر جلسه.
+- صفحه جزئیات و امکان ویرایش وزن، تکرار و زمان واقعی ثبت‌شده.
+- حذف جلسه فقط پس از تأیید و پاک‌سازی اتمیک تمام child rowها.
 - نمایش Superset، Drop Stage، وزن، تکرار و موارد Skip‌شده.
 - History از snapshot مستقل نام و تنظیمات حرکت استفاده می‌کند؛ ویرایش یا حذف
   حرکت در برنامه زنده، جلسات قبلی را خراب نمی‌کند.
-- در نسخه ۲.۲ امکان ویرایش یا حذف History وجود ندارد.
+- Export یک فایل JSON نسخه‌دار از Plan و History با metadata نسخه اپ و schema.
+- Import معتبرسنجی‌شده با دو حالت `Merge` و `Replace`؛ Merge بر اساس UUID
+  idempotent است و duplicate نمی‌سازد. Replace پس از تأیید و ساخت backup ایمنی
+  محلی انجام می‌شود، Settings را حفظ می‌کند و هنگام جلسه فعال در دسترس نیست.
+- فایل ورودی به شناسه‌های داخلی rowهای SQLite وابسته نیست و خطاهای فایل به فارسی
+  و انگلیسی نمایش داده می‌شوند.
 
 ### ۹. آمار تمرینی
 
@@ -190,7 +209,8 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 
 ```text
 نصب و اجرای اول
-  └─ معرفی Gimy
+  └─ انتخاب زبان
+      └─ معرفی Gimy
       └─ انتخاب تعداد Workoutها
           └─ ساخت Workout 1..N
               └─ افزودن حرکت‌ها و Set Options
@@ -205,8 +225,9 @@ Home
   └─ Resume جلسه ذخیره‌شده ─────┤
                                  ▼
                     Exercise / Set / Stage
-                       ├─ ثبت وزن و تکرار
+                       ├─ ثبت وزن/تکرار یا زمان واقعی
                        ├─ Skip کوتاه
+                       ├─ Send to Next
                        └─ Hold برای Skip حرکت
                                  │
                     ┌────────────┴────────────┐
@@ -280,11 +301,13 @@ Controller برای هر mutation ابتدا `busy = true` می‌کند، عم�
 
 ## ارتباط نرم‌افزار با سخت‌افزار Android
 
-| بخش سخت‌افزاری/سیستمی | استفاده در Gimy 2.2 |
+| بخش سخت‌افزاری/سیستمی | استفاده در Gimy 2.3 |
 | --- | --- |
 | صفحه لمسی | Tap، Scroll، Drag & Drop، Wheel و Hold 900ms |
 | موتور Haptic | Selection click، ثبت Set و تأیید Hold-to-skip |
-| حافظه داخلی | فایل SQLite خصوصی اپ و تنظیمات جلسه |
+| موتور Vibration | الگوی لرزش اعلان پایان Rest |
+| حافظه داخلی | SQLite، snapshot جلسه و backup ایمنی پیش از Replace |
+| Storage Access Framework | انتخاب محل Export و فایل Import بدون permission عمومی حافظه |
 | ساعت سیستم | مدت جلسه، deadline استراحت، تاریخ History و Stats |
 | چرخه حیات Android | محاسبه مجدد countdown هنگام Resume |
 | GPU | Flutter rendering با hardware acceleration |
@@ -293,7 +316,8 @@ Controller برای هر mutation ابتدا `busy = true` می‌کند، عم�
 | دوربین، GPS، بلوتوث، سنسورها | استفاده نمی‌شوند |
 | شبکه | در نسخه release استفاده نمی‌شود |
 
-فایل manifest اصلی هیچ permission حساسی و حتی permission اینترنت ندارد. manifest
+manifest اصلی permission اینترنت ندارد. `POST_NOTIFICATIONS`، `VIBRATE` و
+`RECEIVE_BOOT_COMPLETED` فقط برای اعلان محلی پایان Rest استفاده می‌شوند. manifest
 نسخه Debug/Profile فقط برای ابزارهای توسعه Flutter اجازه اینترنت دارد و این
 permission وارد رفتار release آفلاین نمی‌شود.
 
@@ -301,7 +325,7 @@ permission وارد رفتار release آفلاین نمی‌شود.
 
 فایل دیتابیس: `gimy_v1.db`
 
-نسخه schema: `4`
+نسخه schema: `8`
 
 جدول‌ها:
 
@@ -310,20 +334,21 @@ permission وارد رفتار release آفلاین نمی‌شود.
 | `local_user` | شناسه ثابت کاربر محلی |
 | `program` | برنامه شخصی کاربر |
 | `workout` | Workoutها و ترتیب آن‌ها |
-| `exercise` | حرکت‌ها، پیش‌فرض‌ها و `advanced_json` |
-| `settings` | استراحت، چرخه، زبان و وضعیت tutorialها |
+| `exercise` | حرکت‌ها، نوع زمانی، Superset نام‌دار و `advanced_json` |
+| `settings` | استراحت، چرخه، زبان، tutorial و وضعیت درخواست اعلان |
 | `active_session` | snapshot کامل جلسه نیمه‌تمام |
 | `session` | هدر جلسات کامل‌شده |
 | `session_exercise` | snapshot حرکت‌های هر جلسه |
-| `session_set` | Setها، Stageها، مقادیر واقعی و زمان ثبت |
+| `session_set` | Setها، Stageها، وزن/تکرار و زمان هدف/واقعی |
 
-Migrationهای schema نسخه‌های ۱، ۲ و ۳ به نسخه ۴ بدون حذف برنامه و History انجام
-می‌شوند. برنامه و History رابطه‌ای ذخیره می‌شوند و تنظیمات پیشرفته/Stageها در
-ستون‌های JSON نگهداری می‌شوند.
+Migrationهای schema نسخه‌های ۱ تا ۷ به نسخه ۸ بدون حذف برنامه، draft یا History
+انجام می‌شوند. v5 انتخاب زبان نصب‌های قدیمی را ثبت می‌کند، v6 ستون‌های حرکت و
+نتیجه زمان‌دار، v7 وضعیت permission اعلان و v8 شناسه/نام Superset را اضافه می‌کند.
 
 تمام داده‌ها داخل فضای خصوصی همان package ذخیره می‌شوند. پاک‌کردن Data یا
-Uninstall اپ، دیتابیس را حذف می‌کند. نسخه ۲.۲ قابلیت Export/Import یا Cloud
-Backup داخلی ندارد.
+Uninstall اپ، دیتابیس و backupهای ایمنی داخلی را حذف می‌کند؛ بنابراین برای
+نگهداری خارج از اپ باید از History گزینه Export را انتخاب کرد. Cloud Backup یا
+backend وجود ندارد.
 
 ## ساختار پروژه
 
@@ -336,9 +361,12 @@ flutter_app/
 │   ├── main.dart                    bootstrap، theme، shell و navigation
 │   ├── core/
 │   │   ├── app_controller.dart      state، serialization و persistence boundary
+│   │   ├── backup.dart              فرمت، validation و merge/replace پشتیبان
+│   │   ├── backup_files.dart        SAF اندروید و backup ایمنی محلی
 │   │   ├── coach_mark_tour.dart     tutorialهای Spotlight
 │   │   ├── localization.dart        اعداد فارسی/عربی، تاریخ شمسی و parser
 │   │   ├── models.dart              مدل برنامه، template، session و history
+│   │   ├── rest_alerts.dart         اعلان و لرزش محلی پایان استراحت
 │   │   ├── session_logic.dart       schedule و transitionهای pure
 │   │   ├── storage.dart             Repository و SQLite schema/migration
 │   │   └── widgets.dart             theme، NumericWheel و widgetهای مشترک
@@ -347,7 +375,7 @@ flutter_app/
 │   │   ├── program/                 ویرایش Workout، Exercise و Set Options
 │   │   ├── home/                    چرخش، انتخاب و Resume
 │   │   ├── workout_session/         logger، Skip، Rest و Summary
-│   │   ├── history/                 History و جزئیات Read-only
+│   │   ├── history/                 History، ویرایش/حذف و Export/Import
 │   │   ├── stats/                   محاسبه و نمایش آمار
 │   │   └── settings/                زبان، برنامه، استراحت و tutorial
 │   └── l10n/                        رشته‌های فارسی و انگلیسی
@@ -373,6 +401,7 @@ Dependencyهای اصلی:
 - `intl`: قالب‌بندی انگلیسی
 - `shamsi_date`: تاریخ شمسی
 - `flutter_localizations`: فارسی/انگلیسی و RTL/LTR
+- `flutter_local_notifications`: اعلان و vibration محلی پایان Rest
 
 ## اجرای پروژه در حالت توسعه
 
@@ -397,7 +426,7 @@ flutter analyze
 flutter test
 ```
 
-مجموعه تست نسخه پایدار شامل ۵۲ تست است و این بخش‌ها را پوشش می‌دهد:
+مجموعه تست خودکار این بخش‌ها را پوشش می‌دهد:
 
 - ساخت و ویرایش برنامه
 - rotation و حفظ Workout بعدی
@@ -412,6 +441,11 @@ flutter test
 - Stats و Personal Best
 - tutorialها
 - viewport کوچک و بزرگ بدون overflow
+- انتخاب زبان اولین اجرا و migration نصب قدیمی
+- حرکت‌های زمان‌دار و persistence زمان واقعی
+- Superset نام‌دار و چندعضوی، Send to Next و preview صفحه Rest
+- lifecycle اعلان و cancel شدن آن
+- round-trip، validation، idempotency و persistence مربوط به Export/Import
 
 برای تست پذیرش روی Android واقعی:
 
@@ -439,7 +473,7 @@ flutter build apk \
 flutter build apk \
   --release \
   --obfuscate \
-  --split-debug-info=build/symbols-v2.2.0
+  --split-debug-info=build/symbols-v2.3.0
 ```
 
 خروجی پیش‌فرض:
@@ -525,22 +559,20 @@ git clone \
   gym-codex-recovered
 ```
 
-## محدودیت‌های آگاهانه نسخه ۲.۲
+## محدودیت‌های آگاهانه نسخه ۲.۳
 
 - فقط Android پشتیبانی می‌شود.
 - فقط حالت Portrait پشتیبانی می‌شود.
-- مدل ثبت تمرین بر پایه وزن و تکرار است؛ تایمر حرکت، مسافت، دویدن، شنا و سایر
-  tracking typeها وجود ندارند.
+- حرکت زمان‌دار پشتیبانی می‌شود، اما مسافت، GPS، ضربان قلب و سایر tracking
+  typeهای متصل به سنسور وجود ندارند.
 - کتابخانه آماده حرکت وجود ندارد؛ حرکت‌ها دستی وارد می‌شوند.
 - حساب کاربری، مربی آنلاین، sync و backend وجود ندارند.
-- Export/Import و Cloud Backup وجود ندارند.
-- اعلان پایان Rest در background وجود ندارد.
-- History فقط خواندنی است و ویرایش/حذف نمی‌شود.
+- Cloud Backup وجود ندارد؛ Export/Import دستی و کاملاً آفلاین است.
 - واحد اصلی وزن کیلوگرم است و تنظیم واحد imperial وجود ندارد.
 - برنامه پیشنهادی، AI، ویدئوی آموزشی و توصیه پزشکی وجود ندارند.
 - Uninstall یا Clear Data اطلاعات محلی را حذف می‌کند.
 
-## چک‌لیست سلامت نسخه Safe
+## چک‌لیست سلامت baseline نسخه Safe
 
 برای تأیید اینکه سورس همان baseline پایدار است:
 
@@ -549,7 +581,7 @@ git rev-parse safe-stable-v2.2.0^{}
 # expected: 912e17d822226ca0bea32b01b62b7202d3d5d083
 
 grep '^version:' pubspec.yaml
-# expected: version: 2.2.0+13
+# در checkout امن expected: version: 2.2.0+13
 
 flutter analyze
 flutter test
@@ -565,7 +597,7 @@ adb shell dumpsys package com.gimy.app | grep -E 'versionCode|versionName'
 
 ---
 
-- **وضعیت این نسخه:** Stable / Safe baseline
+- **وضعیت این نسخه:** توسعه ۲٫۳ روی Stable / Safe baseline ۲٫۲
 - **سازندگان درج‌شده در اپ:** A.H and M.S
 - **مدل داده:** Local-first, offline-only
 - **هدف:** ثبت ساده، قابل‌اعتماد و قابل‌بازیابی تمرین روی Android

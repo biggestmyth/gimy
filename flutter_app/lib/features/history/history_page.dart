@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../core/app_controller.dart';
+import '../../core/backup.dart';
+import '../../core/backup_files.dart';
 import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
@@ -12,6 +14,116 @@ class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key, required this.controller});
 
   final GimyController controller;
+  static const _files = BackupFileService();
+
+  void _message(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _backupError(BuildContext context, Object error) {
+    if (error is BackupException) {
+      return switch (error.code) {
+        'newerVersion' => context.l10n.backupNewerVersion,
+        'duplicates' => context.l10n.backupDuplicateIds,
+        'tooLarge' => context.l10n.backupTooLarge,
+        'activeSession' => context.l10n.finishActiveToImport,
+        _ => context.l10n.backupInvalid,
+      };
+    }
+    return context.l10n.backupFileError;
+  }
+
+  Future<void> _export(BuildContext context) async {
+    try {
+      final date = DateTime.now().toIso8601String().split('T').first;
+      final saved = await _files.saveJson(
+        fileName: 'gimy-backup-$date.json',
+        contents: controller.createBackup(),
+      );
+      if (saved && context.mounted) {
+        _message(context, context.l10n.backupExported);
+      }
+    } catch (error) {
+      if (context.mounted) _message(context, _backupError(context, error));
+    }
+  }
+
+  Future<void> _import(BuildContext context) async {
+    if (controller.state.draft != null) {
+      _message(context, context.l10n.finishActiveToImport);
+      return;
+    }
+    try {
+      final source = await _files.pickJson();
+      if (source == null || !context.mounted) return;
+      final preview = decodeBackup(source);
+      final mode = await showDialog<ImportMode>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(context.l10n.importBackupTitle),
+          content: Text(
+            context.l10n.importBackupPreview(
+              context.numbers.integer(preview.workouts.length),
+              context.numbers.integer(preview.history.length),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(context.l10n.cancel),
+            ),
+            TextButton(
+              key: const Key('merge-backup'),
+              onPressed: () => Navigator.pop(dialogContext, ImportMode.merge),
+              child: Text(context.l10n.mergeBackup),
+            ),
+            FilledButton(
+              key: const Key('replace-backup'),
+              onPressed: () => Navigator.pop(dialogContext, ImportMode.replace),
+              child: Text(context.l10n.replaceBackup),
+            ),
+          ],
+        ),
+      );
+      if (mode == null || !context.mounted) return;
+      if (mode == ImportMode.replace) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(context.l10n.replaceBackupTitle),
+            content: Text(context.l10n.replaceBackupBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(context.l10n.cancel),
+              ),
+              FilledButton(
+                key: const Key('confirm-replace-backup'),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(context.l10n.replaceBackup),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !context.mounted) return;
+        await _files.writeSafetyBackup(controller.createBackup());
+      }
+      final result = await controller.importBackup(source, mode);
+      if (context.mounted) {
+        _message(
+          context,
+          context.l10n.backupImported(
+            context.numbers.integer(result.workoutsAdded),
+            context.numbers.integer(result.sessionsAdded),
+            context.numbers.integer(result.skipped),
+          ),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) _message(context, _backupError(context, error));
+    }
+  }
 
   Future<void> _delete(BuildContext context, WorkoutSession session) async {
     final confirmed = await showDialog<bool>(
@@ -58,13 +170,48 @@ class HistoryPage extends StatelessWidget {
               children: [
                 Eyebrow(context.l10n.yourTrainingLog),
                 const SizedBox(height: 12),
-                Text(
-                  context.l10n.history,
-                  style: const TextStyle(
-                    fontSize: 40,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -1.5,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l10n.history,
+                        style: const TextStyle(
+                          fontSize: 40,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -1.5,
+                        ),
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      key: const Key('backup-menu'),
+                      enabled: !controller.busy,
+                      tooltip: context.l10n.backupActions,
+                      onSelected: (value) {
+                        if (value == 'export') _export(context);
+                        if (value == 'import') _import(context);
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'export',
+                          child: ListTile(
+                            leading: const Icon(Icons.file_upload_outlined),
+                            title: Text(context.l10n.exportBackup),
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'import',
+                          enabled: controller.state.draft == null,
+                          child: ListTile(
+                            leading: const Icon(Icons.file_download_outlined),
+                            title: Text(context.l10n.importBackup),
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ],
+                      icon: const Icon(Icons.more_vert),
+                    ),
+                  ],
                 ),
               ],
             ),

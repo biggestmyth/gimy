@@ -1744,6 +1744,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Week of {date}: {count} workouts'**
   String weekActivitySummary(String date, String count);
+
+  /// No description provided for @backupActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan and history backup'**
+  String get backupActions;
+
+  /// No description provided for @exportBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Export plan & history'**
+  String get exportBackup;
+
+  /// No description provided for @importBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Import plan & history'**
+  String get importBackup;
+
+  /// No description provided for @backupExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup exported successfully.'**
+  String get backupExported;
+
+  /// No description provided for @backupFileError.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup file could not be opened or saved.'**
+  String get backupFileError;
+
+  /// No description provided for @backupInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a valid Gimy backup file.'**
+  String get backupInvalid;
+
+  /// No description provided for @backupNewerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup was created by a newer version of Gimy.'**
+  String get backupNewerVersion;
+
+  /// No description provided for @backupDuplicateIds.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup contains duplicate records and cannot be imported safely.'**
+  String get backupDuplicateIds;
+
+  /// No description provided for @backupTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is too large to import.'**
+  String get backupTooLarge;
+
+  /// No description provided for @finishActiveToImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the active workout before importing a backup.'**
+  String get finishActiveToImport;
+
+  /// No description provided for @importBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import backup'**
+  String get importBackupTitle;
+
+  /// No description provided for @importBackupPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'This file contains {workouts} workouts and {sessions} completed sessions. Merge keeps current data; Replace overwrites plan and history.'**
+  String importBackupPreview(String workouts, String sessions);
+
+  /// No description provided for @mergeBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get mergeBackup;
+
+  /// No description provided for @replaceBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get replaceBackup;
+
+  /// No description provided for @replaceBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace plan and history?'**
+  String get replaceBackupTitle;
+
+  /// No description provided for @replaceBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current plan and history will be replaced. Settings stay unchanged, and Gimy creates a local safety backup first.'**
+  String get replaceBackupBody;
+
+  /// No description provided for @backupImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {workouts} workouts and {sessions} sessions; skipped {skipped} duplicates.'**
+  String backupImported(String workouts, String sessions, String skipped);
 }
 
 class _AppLocalizationsDelegate

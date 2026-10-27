@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'backup.dart';
 import 'models.dart';
 import 'rest_alerts.dart';
 import 'session_logic.dart';
@@ -112,6 +113,30 @@ class GimyController extends ChangeNotifier {
       _run(() => repository.updateHistorySession(session));
   Future<bool> deleteHistorySession(String sessionId) =>
       _run(() => repository.deleteHistorySession(sessionId));
+  String createBackup() => encodeBackup(state);
+  Future<ImportResult> importBackup(String source, ImportMode mode) async {
+    if (busy) throw const BackupException('busy');
+    if (state.draft != null) throw const BackupException('activeSession');
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final incoming = decodeBackup(source);
+      final result = resolveImport(state, incoming, mode);
+      await repository.replaceState(result.state);
+      state = await repository.load();
+      return result;
+    } on BackupException {
+      rethrow;
+    } catch (_) {
+      error = 'saveError';
+      throw const BackupException('storage');
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> skipSuggested() => _run(() async {
     if (state.draft != null || state.workouts.isEmpty) {
       throw StateError('No workout to skip.');

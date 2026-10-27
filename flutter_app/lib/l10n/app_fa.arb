@@ -271,5 +271,22 @@
   "volumeValue": "{weight} کیلوگرم",
   "percentValue": "{percent}٪",
   "personalBestValue": "{weight} کیلوگرم × {reps}",
-  "weekActivitySummary": "هفتهٔ {date}: {count} تمرین"
+  "weekActivitySummary": "هفتهٔ {date}: {count} تمرین",
+  "backupActions": "پشتیبان برنامه و تاریخچه",
+  "exportBackup": "خروجی برنامه و تاریخچه",
+  "importBackup": "ورود برنامه و تاریخچه",
+  "backupExported": "فایل پشتیبان با موفقیت ذخیره شد.",
+  "backupFileError": "بازکردن یا ذخیره فایل پشتیبان ممکن نبود.",
+  "backupInvalid": "این فایل، پشتیبان معتبر Gimy نیست.",
+  "backupNewerVersion": "این پشتیبان با نسخه جدیدتری از Gimy ساخته شده است.",
+  "backupDuplicateIds": "فایل پشتیبان رکورد تکراری دارد و ورود امن آن ممکن نیست.",
+  "backupTooLarge": "حجم این فایل پشتیبان برای ورود بیش از حد زیاد است.",
+  "finishActiveToImport": "پیش از ورود پشتیبان، تمرین فعال را تمام کن.",
+  "importBackupTitle": "ورود فایل پشتیبان",
+  "importBackupPreview": "این فایل شامل {workouts} تمرین و {sessions} جلسه تکمیل‌شده است. ادغام، داده‌های فعلی را نگه می‌دارد؛ جایگزینی، برنامه و تاریخچه را بازنویسی می‌کند.",
+  "mergeBackup": "ادغام",
+  "replaceBackup": "جایگزینی",
+  "replaceBackupTitle": "برنامه و تاریخچه جایگزین شوند؟",
+  "replaceBackupBody": "برنامه و تاریخچه فعلی جایگزین می‌شوند. تنظیمات تغییری نمی‌کنند و Gimy ابتدا یک پشتیبان ایمنی محلی می‌سازد.",
+  "backupImported": "{workouts} تمرین و {sessions} جلسه وارد شد؛ {skipped} مورد تکراری رد شد."
 }
