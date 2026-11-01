@@ -25,6 +25,7 @@ void main() {
     await tester.tap(find.text('Training program'));
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const Key('add-workout-fab')), findsOneWidget);
     expect(find.byKey(const Key('save-program')), findsNothing);
     var list = tester.widget<ReorderableListView>(
       find.byType(ReorderableListView),

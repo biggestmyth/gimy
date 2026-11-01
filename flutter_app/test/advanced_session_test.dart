@@ -30,27 +30,24 @@ void main() {
     expect(s.readyToFinish, true);
     expect(s.completedSets, 3);
   });
-  test(
-    'pyramid uses configured defaults independently of previous actual values',
-    () {
-      var s = advancedSession([advancedExercise('Pyramid', pyramid: true)]);
-      for (var n = 1; n <= 3; n++) {
-        expect(s.initialWeight, 30 + n * 10);
-        expect(s.initialReps, 14 - n * 2);
-        s = recordSet(
-          s,
-          weight: 99.5,
-          reps: 7,
-          skip: false,
-          skipExercise: false,
-          settings: const AppSettings(),
-          now: s.startedAt,
-        );
-      }
-      expect(s.completedSets, 3);
-      expect(s.readyToFinish, true);
-    },
-  );
+  test('pyramid applies configured deltas to the previous actual weight', () {
+    var s = advancedSession([advancedExercise('Pyramid', pyramid: true)]);
+    for (var n = 1; n <= 3; n++) {
+      expect(s.initialWeight, n == 1 ? 40 : 109.5);
+      expect(s.initialReps, 14 - n * 2);
+      s = recordSet(
+        s,
+        weight: 99.5,
+        reps: 7,
+        skip: false,
+        skipExercise: false,
+        settings: const AppSettings(),
+        now: s.startedAt,
+      );
+    }
+    expect(s.completedSets, 3);
+    expect(s.readyToFinish, true);
+  });
   test('drop stages have no internal rest and count as a single set', () {
     var s = advancedSession([advancedExercise('Drop', drop: true)]);
     for (var n = 1; n <= 3; n++) {

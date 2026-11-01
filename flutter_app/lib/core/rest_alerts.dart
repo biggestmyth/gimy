@@ -14,7 +14,9 @@ abstract class RestAlertService {
   Future<bool> requestPermission();
   Future<void> schedule({
     required DateTime at,
+    required String restId,
     required String languageCode,
+    required String workoutName,
     required String? nextExerciseName,
   });
   Future<void> cancel();
@@ -29,7 +31,9 @@ class NoopRestAlertService extends RestAlertService {
   @override
   Future<void> schedule({
     required DateTime at,
+    required String restId,
     required String languageCode,
+    required String workoutName,
     required String? nextExerciseName,
   }) async {}
 
@@ -43,14 +47,14 @@ class LocalRestAlertService extends RestAlertService {
 
   static const notificationId = 7308;
   static const channelId = 'gimy_rest';
-  static const payload = 'active_session';
+  static const payloadPrefix = 'active_session:';
 
   final FlutterLocalNotificationsPlugin _plugin;
-  void Function()? _onOpenActiveSession;
-  bool _pendingLaunch = false;
+  void Function(String? restId)? _onOpenActiveSession;
+  String? _pendingLaunchRestId;
 
   Future<void> initialize({
-    required void Function() onOpenActiveSession,
+    required void Function(String? restId) onOpenActiveSession,
   }) async {
     _onOpenActiveSession = onOpenActiveSession;
     tz_data.initializeTimeZones();
@@ -59,19 +63,22 @@ class LocalRestAlertService extends RestAlertService {
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
       onDidReceiveNotificationResponse: (response) {
-        if (response.payload == payload) _onOpenActiveSession?.call();
+        _onOpenActiveSession?.call(_restIdFromPayload(response.payload));
       },
     );
     final launch = await _plugin.getNotificationAppLaunchDetails();
-    _pendingLaunch =
-        launch?.didNotificationLaunchApp == true &&
-        launch?.notificationResponse?.payload == payload;
+    if (launch?.didNotificationLaunchApp == true) {
+      _pendingLaunchRestId = _restIdFromPayload(
+        launch?.notificationResponse?.payload,
+      );
+    }
   }
 
   void handlePendingLaunch() {
-    if (!_pendingLaunch) return;
-    _pendingLaunch = false;
-    _onOpenActiveSession?.call();
+    final restId = _pendingLaunchRestId;
+    if (restId == null) return;
+    _pendingLaunchRestId = null;
+    _onOpenActiveSession?.call(restId);
   }
 
   @override
@@ -86,7 +93,9 @@ class LocalRestAlertService extends RestAlertService {
   @override
   Future<void> schedule({
     required DateTime at,
+    required String restId,
     required String languageCode,
+    required String workoutName,
     required String? nextExerciseName,
   }) async {
     await cancel();
@@ -94,9 +103,8 @@ class LocalRestAlertService extends RestAlertService {
     await _plugin.zonedSchedule(
       id: notificationId,
       title: l10n.restOverNotificationTitle,
-      body: nextExerciseName == null
-          ? l10n.finishStrongNotificationBody
-          : l10n.readyForExerciseNotificationBody(nextExerciseName),
+      body:
+          '$workoutName · ${nextExerciseName == null ? l10n.finishStrongNotificationBody : l10n.readyForExerciseNotificationBody(nextExerciseName)}',
       scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
@@ -111,7 +119,7 @@ class LocalRestAlertService extends RestAlertService {
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      payload: payload,
+      payload: '$payloadPrefix$restId',
     );
   }
 
@@ -120,4 +128,10 @@ class LocalRestAlertService extends RestAlertService {
 
   AppLocalizations _localizations(String languageCode) =>
       languageCode == 'fa' ? AppLocalizationsFa() : AppLocalizationsEn();
+
+  String? _restIdFromPayload(String? payload) {
+    if (payload == null || !payload.startsWith(payloadPrefix)) return null;
+    final restId = payload.substring(payloadPrefix.length);
+    return restId.isEmpty ? null : restId;
+  }
 }

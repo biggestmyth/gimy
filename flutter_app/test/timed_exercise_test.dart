@@ -40,6 +40,96 @@ ProgramExercise timedExercise(
 );
 
 void main() {
+  test('timed duration accepts one second through exactly 24 hours', () {
+    expect(
+      timedExercise('minimum', ExerciseType.durationOnly, seconds: 1).valid,
+      true,
+    );
+    expect(
+      timedExercise('maximum', ExerciseType.durationOnly, seconds: 86400).valid,
+      true,
+    );
+    expect(
+      timedExercise('zero', ExerciseType.durationOnly, seconds: 0).valid,
+      false,
+    );
+    expect(
+      timedExercise(
+        'too-long',
+        ExerciseType.durationOnly,
+        seconds: 86401,
+      ).valid,
+      false,
+    );
+  });
+
+  test(
+    'timed start survives reload and guards against clock rollback',
+    () async {
+      var now = DateTime(2026, 10, 22, 10);
+      final program = Workout(
+        id: 'timed',
+        name: 'Timed',
+        exercises: [timedExercise('Plank', ExerciseType.durationOnly)],
+      );
+      final repository = MemoryRepository(LocalState(workouts: [program]));
+      final controller = GimyController(repository, now: () => now);
+      await controller.load();
+      await controller.start(program, followsRotation: true);
+      await controller.startTimedSet();
+      final startedAt = controller.state.draft!.timedStartedAt;
+      expect(startedAt, now);
+
+      now = now.add(const Duration(seconds: 17));
+      final restored = GimyController(repository, now: () => now);
+      await restored.load();
+      expect(restored.state.draft!.timedStartedAt, startedAt);
+      expect(timedElapsedSeconds(restored.state.draft!, now), 17);
+      expect(
+        timedElapsedSeconds(
+          restored.state.draft!,
+          startedAt!.subtract(const Duration(seconds: 2)),
+        ),
+        0,
+      );
+    },
+  );
+
+  test('go next records elapsed timed work as skipped', () {
+    final started = DateTime(2026, 10, 22, 10);
+    final program = Workout(
+      id: 'timed',
+      name: 'Timed',
+      exercises: [
+        timedExercise('Plank', ExerciseType.setsAndDuration, sets: 2),
+        const ProgramExercise(
+          id: 'next',
+          name: 'Next',
+          sets: 1,
+          reps: 10,
+          weight: 20,
+        ),
+      ],
+    );
+    final running = startTimedUnit(
+      beginSession(program, followsRotation: true, now: started),
+      started,
+    );
+    final skipped = skipCurrentExerciseBlock(
+      running,
+      now: started.add(const Duration(seconds: 19)),
+      runningTimedSeconds: timedElapsedSeconds(
+        running,
+        started.add(const Duration(seconds: 19)),
+      ),
+    );
+    expect(skipped.current.exercise.id, 'next');
+    expect(skipped.exercises.first.sets.first.actualDurationSeconds, 19);
+    expect(skipped.exercises.first.sets.first.skipped, true);
+    expect(skipped.exercises.first.sets.last.actualDurationSeconds, 0);
+    expect(skipped.timedStartedAt, isNull);
+  });
+
   test(
     'timed session stores early actuals, rests and duration-only totals',
     () {
@@ -93,7 +183,7 @@ void main() {
     },
   );
 
-  testWidgets('timed countdown records early completion and auto-completes', (
+  testWidgets('timed elapsed clock records early and overtime completion', (
     tester,
   ) async {
     var now = DateTime(2026, 10, 22, 10);
@@ -106,6 +196,8 @@ void main() {
           targetSeconds: 120,
           enabled: true,
           now: () => now,
+          startedAt: now,
+          onStart: () async => true,
           onComplete: (seconds) async {
             actual = seconds;
             return true;
@@ -114,7 +206,6 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('timed-primary-action')));
     now = now.add(const Duration(seconds: 38));
     await tester.pump(const Duration(milliseconds: 250));
     await tester.tap(find.byKey(const Key('timed-primary-action')));
@@ -126,11 +217,13 @@ void main() {
     await tester.pumpWidget(
       localized(
         TimedSetInput(
-          key: const Key('auto-timer'),
+          key: const Key('overtime-timer'),
           exerciseType: ExerciseType.setsAndDuration,
           targetSeconds: 2,
           enabled: true,
           now: () => now,
+          startedAt: now,
+          onStart: () async => true,
           onComplete: (seconds) async {
             actual = seconds;
             return true;
@@ -139,10 +232,12 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('timed-primary-action')));
-    now = now.add(const Duration(seconds: 2));
+    now = now.add(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(actual, 2);
+    expect(actual, isNull);
+    await tester.tap(find.byKey(const Key('timed-primary-action')));
+    await tester.pump();
+    expect(actual, 3);
 
     actual = null;
     now = DateTime(2026, 10, 22, 12);
@@ -154,6 +249,8 @@ void main() {
           targetSeconds: 1200,
           enabled: true,
           now: () => now,
+          startedAt: now,
+          onStart: () async => true,
           onComplete: (seconds) async {
             actual = seconds;
             return true;
@@ -171,7 +268,7 @@ void main() {
   });
 
   testWidgets(
-    'exercise editor switches timed field visibility and saves mm:ss',
+    'exercise editor switches timed field visibility and saves minute/second fields',
     (tester) async {
       ProgramExercise? saved;
       await tester.pumpWidget(
@@ -191,9 +288,9 @@ void main() {
       );
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Set Options'));
+      await tester.ensureVisible(find.text('Time and sets'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sets · duration'));
+      await tester.tap(find.text('Time and sets'));
       await tester.pumpAndSettle();
 
       expect(
@@ -206,7 +303,11 @@ void main() {
         findsNothing,
       );
       expect(
-        find.widgetWithText(TextFormField, 'Duration per set (mm:ss)'),
+        find.byKey(const ValueKey('default-duration-minutes')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('default-duration-seconds')),
         findsOneWidget,
       );
       await tester.ensureVisible(
@@ -221,8 +322,12 @@ void main() {
         '3',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Duration per set (mm:ss)'),
-        '02:00',
+        find.byKey(const ValueKey('default-duration-minutes')),
+        '2',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('default-duration-seconds')),
+        '0',
       );
       await tester.tap(find.text('Save exercise'));
       await tester.pumpAndSettle();

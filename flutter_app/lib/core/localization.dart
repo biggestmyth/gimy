@@ -66,8 +66,13 @@ class NumberFormatter {
 
   String twoDigits(int value) => digits(value.toString().padLeft(2, '0'));
 
-  String clock(int seconds) =>
-      '${twoDigits(seconds ~/ 60)}:${twoDigits(seconds % 60)}';
+  String clock(int seconds) {
+    final safe = seconds.clamp(0, 86400);
+    if (safe >= 3600) {
+      return '${twoDigits(safe ~/ 3600)}:${twoDigits((safe ~/ 60) % 60)}:${twoDigits(safe % 60)}';
+    }
+    return '${twoDigits(safe ~/ 60)}:${twoDigits(safe % 60)}';
+  }
 
   String time(DateTime value) =>
       '${twoDigits(value.hour)}:${twoDigits(value.minute)}';

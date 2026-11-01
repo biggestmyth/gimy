@@ -54,7 +54,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('2. Extension'));
       await tester.pumpAndSettle();
-      final template = find.byKey(const ValueKey('template-2-1-weight'));
+      final template = find.byKey(
+        const ValueKey('super-set-member-2-2-1-weight'),
+      );
       await tester.ensureVisible(template);
       await tester.enterText(template, '82.5');
       await tester.tap(find.text('Save exercise'));
@@ -125,7 +127,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Extension'), findsOneWidget);
       expect(c.state.draft!.setNumber, 2);
-      expect(c.state.draft!.initialWeight, 82.5);
+      // 72.5 kg actual in set 1 + the configured 42.5 kg pyramid delta.
+      expect(c.state.draft!.initialWeight, 115);
       while (!c.state.draft!.readyToFinish) {
         if (c.state.draft!.remainingRest(c.now()) > 0) {
           await tester.tap(find.text('Skip rest'));

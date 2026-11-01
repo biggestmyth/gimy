@@ -4,138 +4,219 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_controller.dart';
 import '../../core/backup.dart';
-import '../../core/backup_files.dart';
+import '../../core/backup_transfer.dart';
+import '../../core/design_system.dart';
 import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
 import '../../l10n/l10n.dart';
 
+enum _HistoryVisualStatus { completed, deferred, incomplete }
+
+_HistoryVisualStatus _visualStatus(WorkoutSession session) {
+  if (session.exercises.any((exercise) => exercise.deferred)) {
+    return _HistoryVisualStatus.deferred;
+  }
+  if (session.finishedAt == null ||
+      session.skippedExercises > 0 ||
+      session.skippedSets > 0) {
+    return _HistoryVisualStatus.incomplete;
+  }
+  return _HistoryVisualStatus.completed;
+}
+
+class _HistorySessionCard extends StatefulWidget {
+  const _HistorySessionCard({
+    required this.session,
+    required this.busy,
+    required this.onOpen,
+    required this.onDelete,
+  });
+
+  final WorkoutSession session;
+  final bool busy;
+  final VoidCallback onOpen;
+  final VoidCallback onDelete;
+
+  @override
+  State<_HistorySessionCard> createState() => _HistorySessionCardState();
+}
+
+class _HistorySessionCardState extends State<_HistorySessionCard> {
+  bool highlighted = false;
+
+  Future<void> _showActions() async {
+    final delete = await showGimyBottomSheet<bool>(
+      context: context,
+      builder: (sheetContext) => GimyPopupScaffold(
+        title: context.l10n.sessionActions,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(sheetContext),
+            child: Text(context.l10n.cancel),
+          ),
+        ],
+        child: ListTile(
+          leading: Icon(
+            Icons.delete_outline_rounded,
+            color: sheetContext.tokens.danger,
+          ),
+          title: Text(context.l10n.deleteSession),
+          onTap: () => Navigator.pop(sheetContext, true),
+        ),
+      ),
+    );
+    if (delete == true && mounted) widget.onDelete();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = widget.session;
+    final status = _visualStatus(session);
+    final (:label, :icon, :color) = switch (status) {
+      _HistoryVisualStatus.completed => (
+        label: context.l10n.historyStatusCompleted,
+        icon: Icons.check_circle_outline_rounded,
+        color: context.tokens.success,
+      ),
+      _HistoryVisualStatus.deferred => (
+        label: context.l10n.historyStatusDeferred,
+        icon: Icons.schedule_rounded,
+        color: context.tokens.warning,
+      ),
+      _HistoryVisualStatus.incomplete => (
+        label: context.l10n.historyStatusIncomplete,
+        icon: Icons.error_outline_rounded,
+        color: context.tokens.danger,
+      ),
+    };
+    final finishedAt = session.finishedAt ?? DateTime.now();
+    return GlassSurface(
+      margin: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 14),
+      strong: highlighted,
+      borderColor: highlighted
+          ? context.tokens.primary
+          : context.tokens.glassBorder,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('history-card-${session.id}'),
+          onTap: widget.onOpen,
+          onHover: (value) => setState(() => highlighted = value),
+          onFocusChange: (value) => setState(() => highlighted = value),
+          mouseCursor: SystemMouseCursors.click,
+          focusColor: context.tokens.primary.withValues(alpha: .08),
+          hoverColor: context.tokens.primary.withValues(alpha: .05),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 116),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 8, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(icon, color: color, size: 24),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          session.workoutName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                              10,
+                              5,
+                              10,
+                              5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: .12),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(icon, color: color, size: 15),
+                                const SizedBox(width: 5),
+                                Text(
+                                  label,
+                                  style: TextStyle(
+                                    color: color,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.l10n.historySummary(
+                            context.numbers.date(session.startedAt),
+                            context.numbers.time(session.startedAt),
+                            context.numbers.integer(
+                              session.duration(finishedAt).inMinutes,
+                            ),
+                            context.numbers.integer(session.completedSets),
+                          ),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_left_rounded, color: context.tokens.muted),
+                  IconButton(
+                    key: ValueKey('session-menu-${session.id}'),
+                    tooltip: context.l10n.sessionActions,
+                    onPressed: widget.busy ? null : _showActions,
+                    icon: const Icon(Icons.more_vert_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key, required this.controller});
 
   final GimyController controller;
-  static const _files = BackupFileService();
-
-  void _message(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  String _backupError(BuildContext context, Object error) {
-    if (error is BackupException) {
-      return switch (error.code) {
-        'newerVersion' => context.l10n.backupNewerVersion,
-        'duplicates' => context.l10n.backupDuplicateIds,
-        'tooLarge' => context.l10n.backupTooLarge,
-        'activeSession' => context.l10n.finishActiveToImport,
-        _ => context.l10n.backupInvalid,
-      };
-    }
-    return context.l10n.backupFileError;
-  }
-
-  Future<void> _export(BuildContext context) async {
-    try {
-      final date = DateTime.now().toIso8601String().split('T').first;
-      final saved = await _files.saveJson(
-        fileName: 'gimy-backup-$date.json',
-        contents: controller.createBackup(),
-      );
-      if (saved && context.mounted) {
-        _message(context, context.l10n.backupExported);
-      }
-    } catch (error) {
-      if (context.mounted) _message(context, _backupError(context, error));
-    }
-  }
-
-  Future<void> _import(BuildContext context) async {
-    if (controller.state.draft != null) {
-      _message(context, context.l10n.finishActiveToImport);
-      return;
-    }
-    try {
-      final source = await _files.pickJson();
-      if (source == null || !context.mounted) return;
-      final preview = decodeBackup(source);
-      final mode = await showDialog<ImportMode>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(context.l10n.importBackupTitle),
-          content: Text(
-            context.l10n.importBackupPreview(
-              context.numbers.integer(preview.workouts.length),
-              context.numbers.integer(preview.history.length),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(context.l10n.cancel),
-            ),
-            TextButton(
-              key: const Key('merge-backup'),
-              onPressed: () => Navigator.pop(dialogContext, ImportMode.merge),
-              child: Text(context.l10n.mergeBackup),
-            ),
-            FilledButton(
-              key: const Key('replace-backup'),
-              onPressed: () => Navigator.pop(dialogContext, ImportMode.replace),
-              child: Text(context.l10n.replaceBackup),
-            ),
-          ],
-        ),
-      );
-      if (mode == null || !context.mounted) return;
-      if (mode == ImportMode.replace) {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(context.l10n.replaceBackupTitle),
-            content: Text(context.l10n.replaceBackupBody),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(context.l10n.cancel),
-              ),
-              FilledButton(
-                key: const Key('confirm-replace-backup'),
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(context.l10n.replaceBackup),
-              ),
-            ],
-          ),
-        );
-        if (confirmed != true || !context.mounted) return;
-        await _files.writeSafetyBackup(controller.createBackup());
-      }
-      final result = await controller.importBackup(source, mode);
-      if (context.mounted) {
-        _message(
-          context,
-          context.l10n.backupImported(
-            context.numbers.integer(result.workoutsAdded),
-            context.numbers.integer(result.sessionsAdded),
-            context.numbers.integer(result.skipped),
-          ),
-        );
-      }
-    } catch (error) {
-      if (context.mounted) _message(context, _backupError(context, error));
-    }
-  }
 
   Future<void> _delete(BuildContext context, WorkoutSession session) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showGimyBottomSheet<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.l10n.deleteSessionTitle),
-        content: Text(
-          context.l10n.deleteSessionBody(
-            session.workoutName,
-            context.numbers.date(session.startedAt),
-          ),
+      builder: (dialogContext) => GimyPopupScaffold(
+        title: context.l10n.deleteSessionTitle,
+        subtitle: context.l10n.deleteSessionBody(
+          session.workoutName,
+          context.numbers.date(session.startedAt),
         ),
+        maxContentHeight: 1,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -147,6 +228,7 @@ class HistoryPage extends StatelessWidget {
             child: Text(context.l10n.deleteSession),
           ),
         ],
+        child: const SizedBox.shrink(),
       ),
     );
     if (confirmed != true) return;
@@ -175,40 +257,17 @@ class HistoryPage extends StatelessWidget {
                     Expanded(
                       child: Text(
                         context.l10n.history,
-                        style: const TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -1.5,
-                        ),
+                        style: Theme.of(context).textTheme.displaySmall,
                       ),
                     ),
-                    PopupMenuButton<String>(
+                    IconButton(
                       key: const Key('backup-menu'),
-                      enabled: !controller.busy,
                       tooltip: context.l10n.backupActions,
-                      onSelected: (value) {
-                        if (value == 'export') _export(context);
-                        if (value == 'import') _import(context);
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'export',
-                          child: ListTile(
-                            leading: const Icon(Icons.file_upload_outlined),
-                            title: Text(context.l10n.exportBackup),
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                        ),
-                        PopupMenuItem(
-                          value: 'import',
-                          enabled: controller.state.draft == null,
-                          child: ListTile(
-                            leading: const Icon(Icons.file_download_outlined),
-                            title: Text(context.l10n.importBackup),
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                        ),
-                      ],
+                      onPressed: controller.busy
+                          ? null
+                          : () => BackupTransferFlow(
+                              controller: controller,
+                            ).showActions(context, scope: BackupScope.history),
                       icon: const Icon(Icons.more_vert),
                     ),
                   ],
@@ -220,69 +279,23 @@ class HistoryPage extends StatelessWidget {
         if (sessions.isEmpty)
           SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Text(
-                  context.l10n.historyEmpty,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: subdued, height: 1.6),
-                ),
-              ),
+            child: AppEmptyState(
+              icon: Icons.history_toggle_off_rounded,
+              title: context.l10n.history,
+              body: context.l10n.historyEmpty,
             ),
           ),
         SliverList.builder(
           itemCount: sessions.length,
           itemBuilder: (context, index) {
             final session = sessions[index];
-            return ListTile(
-              contentPadding: const EdgeInsetsDirectional.fromSTEB(
-                24,
-                10,
-                12,
-                10,
-              ),
-              title: Text(
-                session.workoutName,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 19,
-                ),
-              ),
-              subtitle: Text(
-                context.l10n.historySummary(
-                  context.numbers.date(session.startedAt),
-                  context.numbers.time(session.startedAt),
-                  context.numbers.integer(
-                    session.duration(session.finishedAt!).inMinutes,
-                  ),
-                  context.numbers.integer(session.completedSets),
-                ),
-              ),
-              isThreeLine: true,
-              trailing: PopupMenuButton<String>(
-                key: ValueKey('session-menu-${session.id}'),
-                enabled: !controller.busy,
-                tooltip: context.l10n.sessionActions,
-                onSelected: (value) {
-                  if (value == 'delete') _delete(context, session);
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.delete_outline),
-                        const SizedBox(width: 12),
-                        Text(context.l10n.deleteSession),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              onTap: () => Navigator.push(
+            return _HistorySessionCard(
+              session: session,
+              busy: controller.busy,
+              onDelete: () => _delete(context, session),
+              onOpen: () => Navigator.push(
                 context,
-                MaterialPageRoute(
+                GimyPageRoute(
                   builder: (_) =>
                       HistoryDetail(session: session, controller: controller),
                 ),
@@ -316,11 +329,12 @@ class _HistoryDetailState extends State<HistoryDetail> {
       jsonEncode(original.exercises.map((e) => e.toJson()).toList());
 
   Future<bool> _confirmDiscard() async =>
-      await showDialog<bool>(
+      await showGimyBottomSheet<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(context.l10n.discardChangesTitle),
-          content: Text(context.l10n.discardChangesBody),
+        builder: (dialogContext) => GimyPopupScaffold(
+          title: context.l10n.discardChangesTitle,
+          subtitle: context.l10n.discardChangesBody,
+          maxContentHeight: 1,
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -332,6 +346,7 @@ class _HistoryDetailState extends State<HistoryDetail> {
               child: Text(context.l10n.discard),
             ),
           ],
+          child: const SizedBox.shrink(),
         ),
       ) ??
       false;
@@ -361,15 +376,14 @@ class _HistoryDetailState extends State<HistoryDetail> {
   ) async {
     final set = draft.exercises[exerciseIndex].sets[setIndex];
     if (set.targetDurationSeconds != null) {
-      final actual = await showModalBottomSheet<int>(
+      final value = await showGimyBottomSheet<({int seconds, bool skipped})>(
         context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
         builder: (_) => _DurationValueEditor(
           initialSeconds: set.actualDurationSeconds ?? 0,
+          initialSkipped: set.skipped,
         ),
       );
-      if (actual == null || !mounted) return;
+      if (value == null || !mounted) return;
       final exercises = [...draft.exercises];
       final exercise = exercises[exerciseIndex];
       final sets = [...exercise.sets];
@@ -377,28 +391,31 @@ class _HistoryDetailState extends State<HistoryDetail> {
         number: set.number,
         weight: set.weight,
         reps: set.reps,
-        skipped: set.skipped,
+        skipped: value.skipped,
         completedAt: set.completedAt,
         stages: set.stages,
         targetDurationSeconds: set.targetDurationSeconds,
-        actualDurationSeconds: actual,
+        actualDurationSeconds: value.seconds,
       );
       exercises[exerciseIndex] = ExerciseLog(
         exercise: exercise.exercise,
-        skipped: exercise.skipped,
+        skipped: sets.every((item) => item.skipped),
+        deferred: exercise.deferred,
         sets: sets,
       );
       setState(() => draft = draft.copyWith(exercises: exercises));
       return;
     }
     final stage = set.effectiveStages[stageIndex];
-    final value = await showModalBottomSheet<({double weight, int reps})>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) =>
-          _SetValueEditor(initialWeight: stage.weight, initialReps: stage.reps),
-    );
+    final value =
+        await showGimyBottomSheet<({double weight, int reps, bool skipped})>(
+          context: context,
+          builder: (_) => _SetValueEditor(
+            initialWeight: stage.weight,
+            initialReps: stage.reps,
+            initialSkipped: stage.skipped,
+          ),
+        );
     if (value == null || !mounted) return;
     final exercises = [...draft.exercises];
     final exercise = exercises[exerciseIndex];
@@ -408,7 +425,7 @@ class _HistoryDetailState extends State<HistoryDetail> {
         number: set.number,
         weight: value.weight,
         reps: value.reps,
-        skipped: set.skipped,
+        skipped: value.skipped,
         completedAt: set.completedAt,
       );
     } else {
@@ -418,24 +435,41 @@ class _HistoryDetailState extends State<HistoryDetail> {
         number: old.number,
         weight: value.weight,
         reps: value.reps,
-        skipped: old.skipped,
+        skipped: value.skipped,
         completedAt: old.completedAt,
       );
       sets[setIndex] = SetLog(
         number: set.number,
         weight: stages.first.weight,
         reps: stages.first.reps,
-        skipped: set.skipped,
+        skipped: stages.every((item) => item.skipped),
         completedAt: set.completedAt,
         stages: stages,
       );
     }
     exercises[exerciseIndex] = ExerciseLog(
       exercise: exercise.exercise,
-      skipped: exercise.skipped,
+      skipped: sets.every((item) => item.skipped),
+      deferred: exercise.deferred,
       sets: sets,
     );
     setState(() => draft = draft.copyWith(exercises: exercises));
+  }
+
+  List<List<int>> get exerciseBlocks {
+    final blocks = <List<int>>[];
+    for (var index = 0; index < draft.exercises.length; index++) {
+      final group = draft.exercises[index].exercise.supersetGroupId;
+      if (group != null &&
+          blocks.isNotEmpty &&
+          draft.exercises[blocks.last.first].exercise.supersetGroupId ==
+              group) {
+        blocks.last.add(index);
+      } else {
+        blocks.add([index]);
+      }
+    }
+    return blocks;
   }
 
   @override
@@ -498,35 +532,68 @@ class _HistoryDetailState extends State<HistoryDetail> {
             ),
             style: const TextStyle(color: subdued, height: 1.6),
           ),
-          for (var index = 0; index < draft.exercises.length; index++) ...[
-            if (draft.exercises[index].exercise.supersetGroupId != null &&
-                (index == 0 ||
-                    draft.exercises[index - 1].exercise.supersetGroupId !=
-                        draft.exercises[index].exercise.supersetGroupId)) ...[
-              const SizedBox(height: 28),
-              const Divider(color: accent),
-              Eyebrow(
-                draft.exercises[index].exercise.superSetName ??
-                    context.l10n.superset,
+          for (final block in exerciseBlocks)
+            if (draft.exercises[block.first].exercise.supersetGroupId == null)
+              ..._exerciseDetails(context, block.first)
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: GlassSurface(
+                  strong: true,
+                  borderColor: context.tokens.primary.withValues(alpha: .55),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.link_rounded,
+                            color: context.tokens.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              draft
+                                      .exercises[block.first]
+                                      .exercise
+                                      .superSetName ??
+                                  context.l10n.superset,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          Text(
+                            context.l10n.superSetMemberCount(
+                              context.numbers.integer(block.length),
+                            ),
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(color: context.tokens.muted),
+                          ),
+                        ],
+                      ),
+                      for (final index in block) ...[
+                        if (index != block.first) const Divider(height: 24),
+                        ..._exerciseDetails(context, index, compact: true),
+                      ],
+                    ],
+                  ),
+                ),
               ),
-            ],
-            ..._exerciseDetails(context, index),
-            if (draft.exercises[index].exercise.supersetGroupId != null &&
-                (index == draft.exercises.length - 1 ||
-                    draft.exercises[index + 1].exercise.supersetGroupId !=
-                        draft.exercises[index].exercise.supersetGroupId))
-              const Divider(color: accent, height: 28),
-          ],
           ErrorBanner(widget.controller?.error),
         ],
       ),
     ),
   );
 
-  List<Widget> _exerciseDetails(BuildContext context, int exerciseIndex) {
+  List<Widget> _exerciseDetails(
+    BuildContext context,
+    int exerciseIndex, {
+    bool compact = false,
+  }) {
     final exercise = draft.exercises[exerciseIndex];
     return [
-      const SizedBox(height: 28),
+      SizedBox(height: compact ? 16 : 28),
       Text(
         exercise.exercise.name,
         style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
@@ -563,7 +630,7 @@ class _HistoryDetailState extends State<HistoryDetail> {
               if (exercise.sets[setIndex].targetDurationSeconds != null)
                 InkWell(
                   key: ValueKey('history-set-$exerciseIndex-$setIndex-0'),
-                  onTap: !editing || exercise.sets[setIndex].skipped
+                  onTap: !editing
                       ? null
                       : () => _editStage(exerciseIndex, setIndex, 0),
                   borderRadius: BorderRadius.circular(8),
@@ -627,7 +694,7 @@ class _HistoryDetailState extends State<HistoryDetail> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (editing && !exercise.sets[setIndex].skipped) ...[
+                        if (editing) ...[
                           const SizedBox(width: 8),
                           const Icon(Icons.edit_outlined, size: 16),
                         ],
@@ -649,12 +716,7 @@ class _HistoryDetailState extends State<HistoryDetail> {
                         key: ValueKey(
                           'history-set-$exerciseIndex-$setIndex-$stageIndex',
                         ),
-                        onTap:
-                            !editing ||
-                                exercise
-                                    .sets[setIndex]
-                                    .effectiveStages[stageIndex]
-                                    .skipped
+                        onTap: !editing
                             ? null
                             : () => _editStage(
                                 exerciseIndex,
@@ -685,11 +747,7 @@ class _HistoryDetailState extends State<HistoryDetail> {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              if (editing &&
-                                  !exercise
-                                      .sets[setIndex]
-                                      .effectiveStages[stageIndex]
-                                      .skipped) ...[
+                              if (editing) ...[
                                 const SizedBox(width: 8),
                                 const Icon(Icons.edit_outlined, size: 16),
                               ],
@@ -710,10 +768,12 @@ class _SetValueEditor extends StatefulWidget {
   const _SetValueEditor({
     required this.initialWeight,
     required this.initialReps,
+    required this.initialSkipped,
   });
 
   final double initialWeight;
   final int initialReps;
+  final bool initialSkipped;
 
   @override
   State<_SetValueEditor> createState() => _SetValueEditorState();
@@ -722,69 +782,82 @@ class _SetValueEditor extends StatefulWidget {
 class _SetValueEditorState extends State<_SetValueEditor> {
   late double weight = widget.initialWeight;
   late int reps = widget.initialReps;
+  late bool skipped = widget.initialSkipped;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context) => GimyPopupScaffold(
+    title: context.l10n.editSetValues,
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.l10n.cancel),
+      ),
+      FilledButton(
+        key: const Key('apply-history-set-values'),
+        onPressed: () => Navigator.pop(context, (
+          weight: weight,
+          reps: reps,
+          skipped: skipped,
+        )),
+        child: Text(context.l10n.done),
+      ),
+    ],
     child: SizedBox(
-      height: 480,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              context.l10n.editSetValues,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: NumericWheel(
-                      key: const Key('history-weight-wheel'),
-                      label: context.l10n.weight,
-                      suffix: context.l10n.kilogramsShort,
-                      initialIndex: (widget.initialWeight * 2).round(),
-                      count: 1001,
-                      valueLabel: (index) =>
-                          context.numbers.decimal(index / 2, fixedOne: true),
-                      onChanged: (index) => weight = index / 2,
-                    ),
+      height: 360,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.skipped),
+            value: skipped,
+            onChanged: (value) => setState(() => skipped = value),
+          ),
+          const SizedBox(height: 20),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  child: NumericWheel(
+                    key: const Key('history-weight-wheel'),
+                    label: context.l10n.weight,
+                    suffix: context.l10n.kilogramsShort,
+                    initialIndex: (widget.initialWeight * 2).round(),
+                    count: 1001,
+                    valueLabel: (index) =>
+                        context.numbers.decimal(index / 2, fixedOne: true),
+                    onChanged: (index) => weight = index / 2,
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: NumericWheel(
-                      key: const Key('history-reps-wheel'),
-                      label: context.l10n.repsLabel,
-                      suffix: context.l10n.repetitions,
-                      initialIndex: widget.initialReps - 1,
-                      count: 100,
-                      valueLabel: (index) => context.numbers.integer(index + 1),
-                      onChanged: (index) => reps = index + 1,
-                    ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: NumericWheel(
+                    key: const Key('history-reps-wheel'),
+                    label: context.l10n.repsLabel,
+                    suffix: context.l10n.repetitions,
+                    initialIndex: widget.initialReps - 1,
+                    count: 100,
+                    valueLabel: (index) => context.numbers.integer(index + 1),
+                    onChanged: (index) => reps = index + 1,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            FilledButton(
-              key: const Key('apply-history-set-values'),
-              onPressed: () =>
-                  Navigator.pop(context, (weight: weight, reps: reps)),
-              child: Text(context.l10n.done),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
 }
 
 class _DurationValueEditor extends StatefulWidget {
-  const _DurationValueEditor({required this.initialSeconds});
+  const _DurationValueEditor({
+    required this.initialSeconds,
+    required this.initialSkipped,
+  });
 
   final int initialSeconds;
+  final bool initialSkipped;
 
   @override
   State<_DurationValueEditor> createState() => _DurationValueEditorState();
@@ -793,56 +866,65 @@ class _DurationValueEditor extends StatefulWidget {
 class _DurationValueEditorState extends State<_DurationValueEditor> {
   late int minutes = widget.initialSeconds ~/ 60;
   late int seconds = widget.initialSeconds % 60;
+  late bool skipped = widget.initialSkipped;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context) => GimyPopupScaffold(
+    title: context.l10n.editActualDuration,
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.l10n.cancel),
+      ),
+      FilledButton(
+        key: const Key('apply-history-duration'),
+        onPressed: () => Navigator.pop(context, (
+          seconds: (minutes * 60 + seconds).clamp(0, 86400),
+          skipped: skipped,
+        )),
+        child: Text(context.l10n.done),
+      ),
+    ],
     child: SizedBox(
-      height: 480,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              context.l10n.editActualDuration,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: NumericWheel(
-                      key: const Key('history-duration-minutes'),
-                      label: context.l10n.minutes,
-                      initialIndex: minutes.clamp(0, 1440),
-                      count: 1441,
-                      valueLabel: context.numbers.integer,
-                      onChanged: (value) => minutes = value,
-                    ),
+      height: 360,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.skipped),
+            value: skipped,
+            onChanged: (value) => setState(() => skipped = value),
+          ),
+          const SizedBox(height: 20),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  child: NumericWheel(
+                    key: const Key('history-duration-minutes'),
+                    label: context.l10n.minutes,
+                    initialIndex: minutes.clamp(0, 1440),
+                    count: 1441,
+                    valueLabel: context.numbers.integer,
+                    onChanged: (value) => minutes = value,
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: NumericWheel(
-                      key: const Key('history-duration-seconds'),
-                      label: context.l10n.seconds,
-                      initialIndex: seconds,
-                      count: 60,
-                      valueLabel: context.numbers.twoDigits,
-                      onChanged: (value) => seconds = value,
-                    ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: NumericWheel(
+                    key: const Key('history-duration-seconds'),
+                    label: context.l10n.seconds,
+                    initialIndex: seconds,
+                    count: 60,
+                    valueLabel: context.numbers.twoDigits,
+                    onChanged: (value) => seconds = value,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            FilledButton(
-              key: const Key('apply-history-duration'),
-              onPressed: () => Navigator.pop(context, minutes * 60 + seconds),
-              child: Text(context.l10n.done),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

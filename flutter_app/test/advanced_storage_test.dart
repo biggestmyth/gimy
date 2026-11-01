@@ -22,7 +22,7 @@ void main() {
     expect(data.settings.hasChosenLanguage, false);
     expect(data.settings.languageCode, 'en');
     expect(data.settings.hasRequestedNotificationPermission, false);
-    expect(await (await repo.database).getVersion(), 8);
+    expect(await (await repo.database).getVersion(), 9);
     await repo.close();
     temp.deleteSync(recursive: true);
   });
@@ -343,7 +343,7 @@ void main() {
         expect(data.settings.hasSeenHomeTour, false);
         expect(data.settings.hasSeenWorkoutTour, false);
         expect(data.settings.hasRequestedNotificationPermission, false);
-        expect(await (await repo.database).getVersion(), 8);
+        expect(await (await repo.database).getVersion(), 9);
         await repo.close();
         temp.deleteSync(recursive: true);
       },

@@ -42,8 +42,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Set up my routine'));
       await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('workout-name-popup-field')),
+        'Leg day',
+      );
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
       expect(find.text('Workout 1 of 2'), findsOneWidget);
-      await tester.enterText(input('Workout name'), 'Leg day');
       await tester.tap(find.text('Add exercise'));
       await tester.pumpAndSettle();
       await tester.enterText(input('Exercise name'), 'Squat');
@@ -53,8 +58,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save & next workout'));
       await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('workout-name-popup-field')),
+        'Chest day',
+      );
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
       expect(find.text('Workout 2 of 2'), findsOneWidget);
-      await tester.enterText(input('Workout name'), 'Chest day');
       await tester.tap(find.text('Add exercise'));
       await tester.pumpAndSettle();
       await tester.enterText(input('Exercise name'), 'Bench press');

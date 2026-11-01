@@ -250,16 +250,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exerciseName => 'Exercise name';
 
   @override
+  String get exerciseNameHint => 'e.g. Dumbbell bench press';
+
+  @override
   String get enterExerciseName => 'Enter an exercise name.';
 
   @override
   String get defaultSets => 'Default sets';
 
   @override
+  String get defaultSetsHint =>
+      'How many times this exercise runs in the workout';
+
+  @override
   String get defaultReps => 'Default reps';
 
   @override
+  String get defaultRepsHint => 'Suggested repetitions for each set';
+
+  @override
   String get defaultWeightKg => 'Default weight (kg)';
+
+  @override
+  String get kilogramUnit => 'kg';
+
+  @override
+  String get firstSetWeightKg => 'First set weight (kg)';
 
   @override
   String get weightRangeHint => '0–500 kg, in 0.5 kg steps';
@@ -273,28 +289,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weightRangeError => 'Use 0–500 kg, in 0.5 kg steps.';
 
   @override
-  String get setOptions => 'Set Options';
+  String get setOptions => 'Advanced Options';
 
   @override
-  String get exerciseTypeStandard => 'Sets · reps · weight';
+  String get advancedOptionsHint =>
+      'Configure supersets, drop sets and a pyramid weight pattern when needed.';
 
   @override
-  String get exerciseTypeSetsAndDuration => 'Sets · duration';
+  String get exerciseInformationTitle => 'Exercise information';
 
   @override
-  String get exerciseTypeDurationOnly => 'Total duration';
+  String get exerciseInformationHint =>
+      'Enter a clear, recognizable name for this exercise.';
 
   @override
-  String get durationPerSet => 'Duration per set (mm:ss)';
+  String get exerciseParametersTitle => 'Exercise parameters';
+
+  @override
+  String get exerciseParametersHint =>
+      'These values adapt to the selected exercise type.';
+
+  @override
+  String get exerciseTypeLabel => 'Exercise Type';
+
+  @override
+  String get exerciseTypeStandard => 'Sets, reps and weight';
+
+  @override
+  String get exerciseTypeStandardHint =>
+      'For strength work; record sets, repetitions and weight for each set.';
+
+  @override
+  String get exerciseTypeSetsAndDuration => 'Time and sets';
+
+  @override
+  String get exerciseTypeSetsAndDurationHint =>
+      'Each set has its own target duration.';
+
+  @override
+  String get exerciseTypeDurationOnly => 'Time based';
+
+  @override
+  String get exerciseTypeDurationOnlyHint =>
+      'Run the exercise once against one total target duration.';
+
+  @override
+  String get durationPerSet => 'Duration per set';
 
   @override
   String get totalDuration => 'Total duration';
 
   @override
-  String get durationInputHint => 'Use mm:ss, from 00:01 to 59:59';
+  String get minutes => 'MINUTES';
 
   @override
-  String get durationInputError => 'Enter a duration from 00:01 to 59:59.';
+  String get seconds => 'SECONDS';
+
+  @override
+  String get minutesInputError =>
+      'Minutes must be a whole number of zero or more.';
+
+  @override
+  String get secondsInputError =>
+      'Seconds must be a whole number from 0 to 59.';
+
+  @override
+  String get durationPartsInputError =>
+      'Duration must be from 1 second to 24 hours.';
+
+  @override
+  String get durationInputHint =>
+      'Use mm:ss or hh:mm:ss, from 00:01 to 24:00:00';
+
+  @override
+  String get durationInputError => 'Enter a duration from 00:01 to 24:00:00.';
 
   @override
   String get addToSuperset => 'Add to Superset';
@@ -312,7 +380,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterSuperSetName => 'Enter a super set name.';
 
   @override
+  String get defaultSuperSetName => 'Super set';
+
+  @override
+  String get reduceSuperSetTitle => 'Remove filled movements?';
+
+  @override
+  String get reduceSuperSetBody =>
+      'Reducing the movement count will discard data entered in the removed forms.';
+
+  @override
   String get howManyExercises => 'How many exercises?';
+
+  @override
+  String get superSetCountHint =>
+      'First choose 2 to 5 exercises; each exercise form appears in the next step.';
 
   @override
   String exerciseOfGroup(String current, String total) {
@@ -349,7 +431,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pyramidWeight => 'Pyramid Weight';
 
   @override
-  String get pyramidHint => 'Different weight and reps for each set';
+  String get pyramidHint =>
+      'Each set uses the previous actual weight plus the planned template difference';
+
+  @override
+  String get pyramidTemplatesHint =>
+      'Enter the first-set weight here. Later weights are calculated automatically and remain editable.';
 
   @override
   String get reusedStageDefaults =>
@@ -485,6 +572,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveProgram => 'Save program';
 
   @override
+  String get workoutSaved => 'Workout saved successfully.';
+
+  @override
+  String get programEmptyTitle => 'No workouts in your plan yet';
+
+  @override
+  String get programEmptyBody =>
+      'Use Add workout to create the first workout in your plan.';
+
+  @override
   String get discardChangesTitle => 'Discard changes?';
 
   @override
@@ -545,19 +642,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineDescription =>
-      'Your program and sessions stay on this device.\nVersion 2.2.0 · Offline demo';
+      'Your program and sessions stay on this device.\nVersion 2.5.0 · Offline demo';
 
   @override
   String get restDuration => 'Rest duration';
 
   @override
   String get customDuration => 'CUSTOM DURATION';
-
-  @override
-  String get minutes => 'MINUTES';
-
-  @override
-  String get seconds => 'SECONDS';
 
   @override
   String get timeSeparator => ':';
@@ -577,6 +668,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get historyEmpty =>
       'Your first session starts the story.\nCompleted workouts will appear here.';
+
+  @override
+  String get historyStatusCompleted => 'Completed';
+
+  @override
+  String get historyStatusDeferred => 'Deferred';
+
+  @override
+  String get historyStatusIncomplete => 'Incomplete';
 
   @override
   String historySummary(String date, String time, String minutes, String sets) {
@@ -841,7 +941,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skipSet => 'Skip set';
 
   @override
-  String get sendItNext => 'Send it next';
+  String get sendItNext => 'Postpone';
+
+  @override
+  String get goToNextExercise => 'Postpone';
+
+  @override
+  String get goNextExerciseWarning =>
+      'This exercise moves only one position toward the end of the queue. Every recorded set, rep and weight is preserved.';
+
+  @override
+  String get goNextSupersetWarning =>
+      'This Superset moves as one block only one position toward the end of the queue. Every recorded value is preserved.';
+
+  @override
+  String get postponeUnavailableLast =>
+      'This is the last exercise, so it cannot be postponed.';
+
+  @override
+  String get exercisePostponed =>
+      'The exercise moved one position and was marked deferred.';
 
   @override
   String get skipHintStage => 'Tap to skip stage · hold to skip exercise';
@@ -951,16 +1070,41 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get backupActions => 'Plan and history backup';
+  String get backupActions => 'CSV import and export';
 
   @override
-  String get exportBackup => 'Export plan & history';
+  String get transferData => 'Share and transfer';
 
   @override
-  String get importBackup => 'Import plan & history';
+  String get transferDataHint =>
+      'Export or import a CSV file to transfer data safely.';
 
   @override
-  String get backupExported => 'Backup exported successfully.';
+  String get exportData => 'Export';
+
+  @override
+  String get importData => 'Import';
+
+  @override
+  String get exportPlan => 'Export training plan';
+
+  @override
+  String get importPlan => 'Import training plan';
+
+  @override
+  String get exportHistory => 'Export history';
+
+  @override
+  String get importHistory => 'Import history';
+
+  @override
+  String get exportBackup => 'Export CSV';
+
+  @override
+  String get importBackup => 'Import CSV or legacy backup';
+
+  @override
+  String get backupExported => 'CSV file exported successfully.';
 
   @override
   String get backupFileError => 'The backup file could not be opened or saved.';
@@ -980,8 +1124,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupTooLarge => 'This backup is too large to import.';
 
   @override
+  String get backupEmpty => 'This valid backup contains no importable records.';
+
+  @override
+  String get backupScopeInvalid =>
+      'The declared backup scope does not match its data.';
+
+  @override
+  String get csvHeadersInvalid =>
+      'The CSV required columns are missing or invalid.';
+
+  @override
+  String csvRowInvalid(String row, String reason) {
+    return 'CSV row $row is invalid: $reason';
+  }
+
+  @override
+  String get csvValueInvalid => 'A required column value could not be read.';
+
+  @override
   String get finishActiveToImport =>
       'Finish the active workout before importing a backup.';
+
+  @override
+  String get planOnly => 'Plan only';
+
+  @override
+  String get historyOnly => 'History only';
+
+  @override
+  String get planAndHistory => 'Plan and history';
+
+  @override
+  String get chooseExportScope => 'Choose CSV export type';
+
+  @override
+  String get importGuideTitle => 'Before you import';
+
+  @override
+  String get importGuideBody =>
+      'Choose a plan or history CSV with Gimy\'s Persian headers. UTF-8 is expected. Legacy JSON backup files are detected and remain supported.';
+
+  @override
+  String get importFieldsGuide =>
+      'Values containing commas or new lines must be double quoted. Invalid imports report the exact row number.';
+
+  @override
+  String get structurePreview => 'Structure preview';
+
+  @override
+  String get fullExample => 'View full valid example';
+
+  @override
+  String get saveExample => 'Save example CSV';
+
+  @override
+  String get chooseBackupFile => 'Choose CSV or JSON file';
+
+  @override
+  String get sampleBackupLabel => 'Sample only — contains no user records';
+
+  @override
+  String get backupScopeLabel => 'Scope';
+
+  @override
+  String get backupFormatVersionLabel => 'Backup schema version';
+
+  @override
+  String get backupAppVersionLabel => 'Producing app version';
+
+  @override
+  String get backupExportedAtLabel => 'Exported at (UTC)';
+
+  @override
+  String get backupWorkoutCountLabel => 'Workouts';
+
+  @override
+  String get backupExerciseCountLabel => 'Exercises';
+
+  @override
+  String get backupSessionCountLabel => 'History sessions';
+
+  @override
+  String get backupFileSizeLabel => 'File size';
+
+  @override
+  String get backupWarnings => 'Warnings';
+
+  @override
+  String get mergeWarning =>
+      'ID conflicts are imported as new records. Repeated imports of changed colliding records can create duplicates.';
+
+  @override
+  String get legacyBackupWarning =>
+      'This is a compatible legacy combined backup.';
+
+  @override
+  String get replacePlanBody =>
+      'Your current plan will be replaced. History and settings stay unchanged. Rotation is adjusted to the new plan.';
+
+  @override
+  String get replaceHistoryBody =>
+      'Your current history will be replaced. Plan, rotation and settings stay unchanged.';
+
+  @override
+  String get replaceAllBody =>
+      'Your current plan and history will be replaced. Settings stay unchanged.';
 
   @override
   String get importBackupTitle => 'Import backup';
@@ -995,6 +1243,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mergeBackup => 'Merge';
 
   @override
+  String get addBackup => 'Add';
+
+  @override
   String get replaceBackup => 'Replace';
 
   @override
@@ -1006,6 +1257,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupImported(String workouts, String sessions, String skipped) {
-    return 'Imported $workouts workouts and $sessions sessions; skipped $skipped duplicates.';
+    return 'Imported $workouts workouts and $sessions sessions; skipped $skipped exact duplicates.';
   }
 }

@@ -518,6 +518,12 @@ abstract class AppLocalizations {
   /// **'Exercise name'**
   String get exerciseName;
 
+  /// No description provided for @exerciseNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Dumbbell bench press'**
+  String get exerciseNameHint;
+
   /// No description provided for @enterExerciseName.
   ///
   /// In en, this message translates to:
@@ -530,17 +536,41 @@ abstract class AppLocalizations {
   /// **'Default sets'**
   String get defaultSets;
 
+  /// No description provided for @defaultSetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many times this exercise runs in the workout'**
+  String get defaultSetsHint;
+
   /// No description provided for @defaultReps.
   ///
   /// In en, this message translates to:
   /// **'Default reps'**
   String get defaultReps;
 
+  /// No description provided for @defaultRepsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested repetitions for each set'**
+  String get defaultRepsHint;
+
   /// No description provided for @defaultWeightKg.
   ///
   /// In en, this message translates to:
   /// **'Default weight (kg)'**
   String get defaultWeightKg;
+
+  /// No description provided for @kilogramUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get kilogramUnit;
+
+  /// No description provided for @firstSetWeightKg.
+  ///
+  /// In en, this message translates to:
+  /// **'First set weight (kg)'**
+  String get firstSetWeightKg;
 
   /// No description provided for @weightRangeHint.
   ///
@@ -563,31 +593,85 @@ abstract class AppLocalizations {
   /// No description provided for @setOptions.
   ///
   /// In en, this message translates to:
-  /// **'Set Options'**
+  /// **'Advanced Options'**
   String get setOptions;
+
+  /// No description provided for @advancedOptionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure supersets, drop sets and a pyramid weight pattern when needed.'**
+  String get advancedOptionsHint;
+
+  /// No description provided for @exerciseInformationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise information'**
+  String get exerciseInformationTitle;
+
+  /// No description provided for @exerciseInformationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a clear, recognizable name for this exercise.'**
+  String get exerciseInformationHint;
+
+  /// No description provided for @exerciseParametersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise parameters'**
+  String get exerciseParametersTitle;
+
+  /// No description provided for @exerciseParametersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These values adapt to the selected exercise type.'**
+  String get exerciseParametersHint;
+
+  /// No description provided for @exerciseTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise Type'**
+  String get exerciseTypeLabel;
 
   /// No description provided for @exerciseTypeStandard.
   ///
   /// In en, this message translates to:
-  /// **'Sets · reps · weight'**
+  /// **'Sets, reps and weight'**
   String get exerciseTypeStandard;
+
+  /// No description provided for @exerciseTypeStandardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For strength work; record sets, repetitions and weight for each set.'**
+  String get exerciseTypeStandardHint;
 
   /// No description provided for @exerciseTypeSetsAndDuration.
   ///
   /// In en, this message translates to:
-  /// **'Sets · duration'**
+  /// **'Time and sets'**
   String get exerciseTypeSetsAndDuration;
+
+  /// No description provided for @exerciseTypeSetsAndDurationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each set has its own target duration.'**
+  String get exerciseTypeSetsAndDurationHint;
 
   /// No description provided for @exerciseTypeDurationOnly.
   ///
   /// In en, this message translates to:
-  /// **'Total duration'**
+  /// **'Time based'**
   String get exerciseTypeDurationOnly;
+
+  /// No description provided for @exerciseTypeDurationOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the exercise once against one total target duration.'**
+  String get exerciseTypeDurationOnlyHint;
 
   /// No description provided for @durationPerSet.
   ///
   /// In en, this message translates to:
-  /// **'Duration per set (mm:ss)'**
+  /// **'Duration per set'**
   String get durationPerSet;
 
   /// No description provided for @totalDuration.
@@ -596,16 +680,46 @@ abstract class AppLocalizations {
   /// **'Total duration'**
   String get totalDuration;
 
+  /// No description provided for @minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'MINUTES'**
+  String get minutes;
+
+  /// No description provided for @seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'SECONDS'**
+  String get seconds;
+
+  /// No description provided for @minutesInputError.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes must be a whole number of zero or more.'**
+  String get minutesInputError;
+
+  /// No description provided for @secondsInputError.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds must be a whole number from 0 to 59.'**
+  String get secondsInputError;
+
+  /// No description provided for @durationPartsInputError.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration must be from 1 second to 24 hours.'**
+  String get durationPartsInputError;
+
   /// No description provided for @durationInputHint.
   ///
   /// In en, this message translates to:
-  /// **'Use mm:ss, from 00:01 to 59:59'**
+  /// **'Use mm:ss or hh:mm:ss, from 00:01 to 24:00:00'**
   String get durationInputHint;
 
   /// No description provided for @durationInputError.
   ///
   /// In en, this message translates to:
-  /// **'Enter a duration from 00:01 to 59:59.'**
+  /// **'Enter a duration from 00:01 to 24:00:00.'**
   String get durationInputError;
 
   /// No description provided for @addToSuperset.
@@ -638,11 +752,35 @@ abstract class AppLocalizations {
   /// **'Enter a super set name.'**
   String get enterSuperSetName;
 
+  /// No description provided for @defaultSuperSetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Super set'**
+  String get defaultSuperSetName;
+
+  /// No description provided for @reduceSuperSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filled movements?'**
+  String get reduceSuperSetTitle;
+
+  /// No description provided for @reduceSuperSetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reducing the movement count will discard data entered in the removed forms.'**
+  String get reduceSuperSetBody;
+
   /// No description provided for @howManyExercises.
   ///
   /// In en, this message translates to:
   /// **'How many exercises?'**
   String get howManyExercises;
+
+  /// No description provided for @superSetCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'First choose 2 to 5 exercises; each exercise form appears in the next step.'**
+  String get superSetCountHint;
 
   /// No description provided for @exerciseOfGroup.
   ///
@@ -707,8 +845,14 @@ abstract class AppLocalizations {
   /// No description provided for @pyramidHint.
   ///
   /// In en, this message translates to:
-  /// **'Different weight and reps for each set'**
+  /// **'Each set uses the previous actual weight plus the planned template difference'**
   String get pyramidHint;
+
+  /// No description provided for @pyramidTemplatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the first-set weight here. Later weights are calculated automatically and remain editable.'**
+  String get pyramidTemplatesHint;
 
   /// No description provided for @reusedStageDefaults.
   ///
@@ -931,6 +1075,24 @@ abstract class AppLocalizations {
   /// **'Save program'**
   String get saveProgram;
 
+  /// No description provided for @workoutSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout saved successfully.'**
+  String get workoutSaved;
+
+  /// No description provided for @programEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No workouts in your plan yet'**
+  String get programEmptyTitle;
+
+  /// No description provided for @programEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Add workout to create the first workout in your plan.'**
+  String get programEmptyBody;
+
   /// No description provided for @discardChangesTitle.
   ///
   /// In en, this message translates to:
@@ -1048,7 +1210,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineDescription.
   ///
   /// In en, this message translates to:
-  /// **'Your program and sessions stay on this device.\nVersion 2.2.0 · Offline demo'**
+  /// **'Your program and sessions stay on this device.\nVersion 2.5.0 · Offline demo'**
   String get offlineDescription;
 
   /// No description provided for @restDuration.
@@ -1062,18 +1224,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'CUSTOM DURATION'**
   String get customDuration;
-
-  /// No description provided for @minutes.
-  ///
-  /// In en, this message translates to:
-  /// **'MINUTES'**
-  String get minutes;
-
-  /// No description provided for @seconds.
-  ///
-  /// In en, this message translates to:
-  /// **'SECONDS'**
-  String get seconds;
 
   /// No description provided for @timeSeparator.
   ///
@@ -1110,6 +1260,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your first session starts the story.\nCompleted workouts will appear here.'**
   String get historyEmpty;
+
+  /// No description provided for @historyStatusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get historyStatusCompleted;
+
+  /// No description provided for @historyStatusDeferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Deferred'**
+  String get historyStatusDeferred;
+
+  /// No description provided for @historyStatusIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete'**
+  String get historyStatusIncomplete;
 
   /// No description provided for @historySummary.
   ///
@@ -1550,8 +1718,38 @@ abstract class AppLocalizations {
   /// No description provided for @sendItNext.
   ///
   /// In en, this message translates to:
-  /// **'Send it next'**
+  /// **'Postpone'**
   String get sendItNext;
+
+  /// No description provided for @goToNextExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Postpone'**
+  String get goToNextExercise;
+
+  /// No description provided for @goNextExerciseWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise moves only one position toward the end of the queue. Every recorded set, rep and weight is preserved.'**
+  String get goNextExerciseWarning;
+
+  /// No description provided for @goNextSupersetWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This Superset moves as one block only one position toward the end of the queue. Every recorded value is preserved.'**
+  String get goNextSupersetWarning;
+
+  /// No description provided for @postponeUnavailableLast.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last exercise, so it cannot be postponed.'**
+  String get postponeUnavailableLast;
+
+  /// No description provided for @exercisePostponed.
+  ///
+  /// In en, this message translates to:
+  /// **'The exercise moved one position and was marked deferred.'**
+  String get exercisePostponed;
 
   /// No description provided for @skipHintStage.
   ///
@@ -1748,25 +1946,73 @@ abstract class AppLocalizations {
   /// No description provided for @backupActions.
   ///
   /// In en, this message translates to:
-  /// **'Plan and history backup'**
+  /// **'CSV import and export'**
   String get backupActions;
+
+  /// No description provided for @transferData.
+  ///
+  /// In en, this message translates to:
+  /// **'Share and transfer'**
+  String get transferData;
+
+  /// No description provided for @transferDataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Export or import a CSV file to transfer data safely.'**
+  String get transferDataHint;
+
+  /// No description provided for @exportData.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportData;
+
+  /// No description provided for @importData.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importData;
+
+  /// No description provided for @exportPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Export training plan'**
+  String get exportPlan;
+
+  /// No description provided for @importPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Import training plan'**
+  String get importPlan;
+
+  /// No description provided for @exportHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Export history'**
+  String get exportHistory;
+
+  /// No description provided for @importHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Import history'**
+  String get importHistory;
 
   /// No description provided for @exportBackup.
   ///
   /// In en, this message translates to:
-  /// **'Export plan & history'**
+  /// **'Export CSV'**
   String get exportBackup;
 
   /// No description provided for @importBackup.
   ///
   /// In en, this message translates to:
-  /// **'Import plan & history'**
+  /// **'Import CSV or legacy backup'**
   String get importBackup;
 
   /// No description provided for @backupExported.
   ///
   /// In en, this message translates to:
-  /// **'Backup exported successfully.'**
+  /// **'CSV file exported successfully.'**
   String get backupExported;
 
   /// No description provided for @backupFileError.
@@ -1799,11 +2045,197 @@ abstract class AppLocalizations {
   /// **'This backup is too large to import.'**
   String get backupTooLarge;
 
+  /// No description provided for @backupEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This valid backup contains no importable records.'**
+  String get backupEmpty;
+
+  /// No description provided for @backupScopeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The declared backup scope does not match its data.'**
+  String get backupScopeInvalid;
+
+  /// No description provided for @csvHeadersInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The CSV required columns are missing or invalid.'**
+  String get csvHeadersInvalid;
+
+  /// No description provided for @csvRowInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'CSV row {row} is invalid: {reason}'**
+  String csvRowInvalid(String row, String reason);
+
+  /// No description provided for @csvValueInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A required column value could not be read.'**
+  String get csvValueInvalid;
+
   /// No description provided for @finishActiveToImport.
   ///
   /// In en, this message translates to:
   /// **'Finish the active workout before importing a backup.'**
   String get finishActiveToImport;
+
+  /// No description provided for @planOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan only'**
+  String get planOnly;
+
+  /// No description provided for @historyOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'History only'**
+  String get historyOnly;
+
+  /// No description provided for @planAndHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan and history'**
+  String get planAndHistory;
+
+  /// No description provided for @chooseExportScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose CSV export type'**
+  String get chooseExportScope;
+
+  /// No description provided for @importGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you import'**
+  String get importGuideTitle;
+
+  /// No description provided for @importGuideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a plan or history CSV with Gimy\'s Persian headers. UTF-8 is expected. Legacy JSON backup files are detected and remain supported.'**
+  String get importGuideBody;
+
+  /// No description provided for @importFieldsGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Values containing commas or new lines must be double quoted. Invalid imports report the exact row number.'**
+  String get importFieldsGuide;
+
+  /// No description provided for @structurePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Structure preview'**
+  String get structurePreview;
+
+  /// No description provided for @fullExample.
+  ///
+  /// In en, this message translates to:
+  /// **'View full valid example'**
+  String get fullExample;
+
+  /// No description provided for @saveExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Save example CSV'**
+  String get saveExample;
+
+  /// No description provided for @chooseBackupFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose CSV or JSON file'**
+  String get chooseBackupFile;
+
+  /// No description provided for @sampleBackupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample only — contains no user records'**
+  String get sampleBackupLabel;
+
+  /// No description provided for @backupScopeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scope'**
+  String get backupScopeLabel;
+
+  /// No description provided for @backupFormatVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup schema version'**
+  String get backupFormatVersionLabel;
+
+  /// No description provided for @backupAppVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Producing app version'**
+  String get backupAppVersionLabel;
+
+  /// No description provided for @backupExportedAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported at (UTC)'**
+  String get backupExportedAtLabel;
+
+  /// No description provided for @backupWorkoutCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts'**
+  String get backupWorkoutCountLabel;
+
+  /// No description provided for @backupExerciseCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises'**
+  String get backupExerciseCountLabel;
+
+  /// No description provided for @backupSessionCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'History sessions'**
+  String get backupSessionCountLabel;
+
+  /// No description provided for @backupFileSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'File size'**
+  String get backupFileSizeLabel;
+
+  /// No description provided for @backupWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings'**
+  String get backupWarnings;
+
+  /// No description provided for @mergeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'ID conflicts are imported as new records. Repeated imports of changed colliding records can create duplicates.'**
+  String get mergeWarning;
+
+  /// No description provided for @legacyBackupWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a compatible legacy combined backup.'**
+  String get legacyBackupWarning;
+
+  /// No description provided for @replacePlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current plan will be replaced. History and settings stay unchanged. Rotation is adjusted to the new plan.'**
+  String get replacePlanBody;
+
+  /// No description provided for @replaceHistoryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current history will be replaced. Plan, rotation and settings stay unchanged.'**
+  String get replaceHistoryBody;
+
+  /// No description provided for @replaceAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current plan and history will be replaced. Settings stay unchanged.'**
+  String get replaceAllBody;
 
   /// No description provided for @importBackupTitle.
   ///
@@ -1822,6 +2254,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Merge'**
   String get mergeBackup;
+
+  /// No description provided for @addBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addBackup;
 
   /// No description provided for @replaceBackup.
   ///
@@ -1844,7 +2282,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupImported.
   ///
   /// In en, this message translates to:
-  /// **'Imported {workouts} workouts and {sessions} sessions; skipped {skipped} duplicates.'**
+  /// **'Imported {workouts} workouts and {sessions} sessions; skipped {skipped} exact duplicates.'**
   String backupImported(String workouts, String sessions, String skipped);
 }
 

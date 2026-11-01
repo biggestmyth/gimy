@@ -249,16 +249,31 @@ class AppLocalizationsFa extends AppLocalizations {
   String get exerciseName => 'نام حرکت';
 
   @override
+  String get exerciseNameHint => 'مثلاً پرس سینه با دمبل';
+
+  @override
   String get enterExerciseName => 'نام حرکت را وارد کن.';
 
   @override
   String get defaultSets => 'تعداد ست پیش‌فرض';
 
   @override
+  String get defaultSetsHint => 'تعداد دفعات اجرای حرکت در این تمرین';
+
+  @override
   String get defaultReps => 'تکرار پیش‌فرض';
 
   @override
+  String get defaultRepsHint => 'تعداد تکرار پیشنهادی برای هر ست';
+
+  @override
   String get defaultWeightKg => 'وزن پیش‌فرض (کیلوگرم)';
+
+  @override
+  String get kilogramUnit => 'کیلوگرم';
+
+  @override
+  String get firstSetWeightKg => 'وزن ست اول (کیلوگرم)';
 
   @override
   String get weightRangeHint => '۰ تا ۵۰۰ کیلوگرم، با گام ۰٫۵';
@@ -272,28 +287,78 @@ class AppLocalizationsFa extends AppLocalizations {
   String get weightRangeError => 'وزن باید بین ۰ تا ۵۰۰ و با گام ۰٫۵ باشد.';
 
   @override
-  String get setOptions => 'گزینه‌های ست';
+  String get setOptions => 'گزینه‌های پیشرفته';
 
   @override
-  String get exerciseTypeStandard => 'ست · تکرار · وزن';
+  String get advancedOptionsHint =>
+      'سوپرست، دراپ‌ست و الگوی وزن هرمی را در صورت نیاز تنظیم کن.';
 
   @override
-  String get exerciseTypeSetsAndDuration => 'ست · زمان';
+  String get exerciseInformationTitle => 'اطلاعات حرکت';
 
   @override
-  String get exerciseTypeDurationOnly => 'زمان کل';
+  String get exerciseInformationHint =>
+      'نامی روشن و قابل تشخیص برای حرکت وارد کن.';
 
   @override
-  String get durationPerSet => 'زمان هر ست (دقیقه:ثانیه)';
+  String get exerciseParametersTitle => 'پارامترهای حرکت';
+
+  @override
+  String get exerciseParametersHint =>
+      'مقادیر این بخش با نوع حرکت انتخاب‌شده هماهنگ می‌شوند.';
+
+  @override
+  String get exerciseTypeLabel => 'نوع حرکت';
+
+  @override
+  String get exerciseTypeStandard => 'ست و تکرار و وزن';
+
+  @override
+  String get exerciseTypeStandardHint =>
+      'برای حرکت‌های قدرتی؛ تعداد ست، تکرار و وزن هر ست ثبت می‌شود.';
+
+  @override
+  String get exerciseTypeSetsAndDuration => 'بر حسب زمان و ست';
+
+  @override
+  String get exerciseTypeSetsAndDurationHint =>
+      'برای هر ست یک زمان هدف جداگانه در نظر گرفته می‌شود.';
+
+  @override
+  String get exerciseTypeDurationOnly => 'بر حسب زمان';
+
+  @override
+  String get exerciseTypeDurationOnlyHint =>
+      'حرکت یک‌بار و بر اساس زمان کل اجرا می‌شود.';
+
+  @override
+  String get durationPerSet => 'زمان هر ست';
 
   @override
   String get totalDuration => 'زمان کل';
 
   @override
-  String get durationInputHint => 'از ۰۰:۰۱ تا ۵۹:۵۹ وارد کن';
+  String get minutes => 'دقیقه';
 
   @override
-  String get durationInputError => 'زمانی از ۰۰:۰۱ تا ۵۹:۵۹ وارد کن.';
+  String get seconds => 'ثانیه';
+
+  @override
+  String get minutesInputError => 'دقیقه باید عدد صحیح و صفر یا بیشتر باشد.';
+
+  @override
+  String get secondsInputError => 'ثانیه باید عدد صحیح بین ۰ تا ۵۹ باشد.';
+
+  @override
+  String get durationPartsInputError =>
+      'زمان باید بین ۱ ثانیه تا ۲۴ ساعت باشد.';
+
+  @override
+  String get durationInputHint =>
+      'فرمت دقیقه:ثانیه یا ساعت:دقیقه:ثانیه، از ۰۰:۰۱ تا ۲۴:۰۰:۰۰';
+
+  @override
+  String get durationInputError => 'زمانی از ۰۰:۰۱ تا ۲۴:۰۰:۰۰ وارد کن.';
 
   @override
   String get addToSuperset => 'افزودن به سوپرست';
@@ -311,7 +376,21 @@ class AppLocalizationsFa extends AppLocalizations {
   String get enterSuperSetName => 'نام سوپرست را وارد کن.';
 
   @override
+  String get defaultSuperSetName => 'سوپرست';
+
+  @override
+  String get reduceSuperSetTitle => 'حرکت‌های تکمیل‌شده حذف شوند؟';
+
+  @override
+  String get reduceSuperSetBody =>
+      'با کم‌کردن تعداد حرکت‌ها، اطلاعات فرم‌های حذف‌شده از بین می‌رود.';
+
+  @override
   String get howManyExercises => 'چند حرکت؟';
+
+  @override
+  String get superSetCountHint =>
+      'ابتدا تعداد حرکت‌های سوپرست را بین ۲ تا ۵ انتخاب کن؛ در مرحله بعد فرم هر حرکت نمایش داده می‌شود.';
 
   @override
   String exerciseOfGroup(String current, String total) {
@@ -348,7 +427,12 @@ class AppLocalizationsFa extends AppLocalizations {
   String get pyramidWeight => 'وزن هرمی';
 
   @override
-  String get pyramidHint => 'وزن و تکرار متفاوت برای هر ست';
+  String get pyramidHint =>
+      'وزن هر ست از وزن واقعی ست قبلی و اختلاف الگوی برنامه محاسبه می‌شود';
+
+  @override
+  String get pyramidTemplatesHint =>
+      'وزن ست اول را اینجا وارد کن؛ وزن ست‌های بعدی خودکار محاسبه می‌شود و هر مقدار قابل ویرایش است.';
 
   @override
   String get reusedStageDefaults =>
@@ -484,6 +568,16 @@ class AppLocalizationsFa extends AppLocalizations {
   String get saveProgram => 'ذخیره برنامه';
 
   @override
+  String get workoutSaved => 'تمرین با موفقیت ذخیره شد.';
+
+  @override
+  String get programEmptyTitle => 'هنوز تمرینی در برنامه نیست';
+
+  @override
+  String get programEmptyBody =>
+      'با دکمه «افزودن تمرین» اولین تمرین برنامه را بساز.';
+
+  @override
   String get discardChangesTitle => 'تغییرات ذخیره نشده‌اند. خارج می‌شوی؟';
 
   @override
@@ -545,19 +639,13 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get offlineDescription =>
-      'برنامه و جلسه‌ها روی همین دستگاه می‌مانند.\nنسخه ۲٫۲٫۰ · آفلاین';
+      'برنامه و جلسه‌ها روی همین دستگاه می‌مانند.\nنسخه ۲٫۵٫۰ · آفلاین';
 
   @override
   String get restDuration => 'زمان استراحت';
 
   @override
   String get customDuration => 'زمان دلخواه';
-
-  @override
-  String get minutes => 'دقیقه';
-
-  @override
-  String get seconds => 'ثانیه';
 
   @override
   String get timeSeparator => ':';
@@ -577,6 +665,15 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get historyEmpty =>
       'اولین جلسه، شروع مسیر توست.\nتمرین‌های کامل‌شده اینجا نمایش داده می‌شوند.';
+
+  @override
+  String get historyStatusCompleted => 'انجام‌شده';
+
+  @override
+  String get historyStatusDeferred => 'معوق';
+
+  @override
+  String get historyStatusIncomplete => 'ناتمام';
 
   @override
   String historySummary(String date, String time, String minutes, String sets) {
@@ -842,7 +939,25 @@ class AppLocalizationsFa extends AppLocalizations {
   String get skipSet => 'رد کردن ست';
 
   @override
-  String get sendItNext => 'دفعه بعد';
+  String get sendItNext => 'به تعویق انداختن';
+
+  @override
+  String get goToNextExercise => 'به تعویق انداختن';
+
+  @override
+  String get goNextExerciseWarning =>
+      'این حرکت فقط یک جایگاه به سمت انتهای صف جابه‌جا می‌شود. تمام ست‌ها، تکرارها و وزن‌های ثبت‌شده حفظ می‌شوند.';
+
+  @override
+  String get goNextSupersetWarning =>
+      'این سوپرست به‌صورت یک بلوک، فقط یک جایگاه به سمت انتهای صف جابه‌جا می‌شود و همه داده‌های ثبت‌شده حفظ می‌شوند.';
+
+  @override
+  String get postponeUnavailableLast =>
+      'این حرکت آخر صف است و امکان تعویق ندارد.';
+
+  @override
+  String get exercisePostponed => 'تمرین یک جایگاه جابه‌جا و معوق شد.';
 
   @override
   String get skipHintStage =>
@@ -954,16 +1069,41 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get backupActions => 'پشتیبان برنامه و تاریخچه';
+  String get backupActions => 'خروجی و ورودی CSV';
 
   @override
-  String get exportBackup => 'خروجی برنامه و تاریخچه';
+  String get transferData => 'اشتراک و انتقال';
 
   @override
-  String get importBackup => 'ورود برنامه و تاریخچه';
+  String get transferDataHint =>
+      'فایل CSV را برای انتقال امن داده‌ها خروجی بگیر یا وارد کن.';
 
   @override
-  String get backupExported => 'فایل پشتیبان با موفقیت ذخیره شد.';
+  String get exportData => 'خروجی گرفتن';
+
+  @override
+  String get importData => 'وارد کردن';
+
+  @override
+  String get exportPlan => 'خروجی برنامه تمرینی';
+
+  @override
+  String get importPlan => 'وارد کردن برنامه تمرینی';
+
+  @override
+  String get exportHistory => 'خروجی تاریخچه';
+
+  @override
+  String get importHistory => 'وارد کردن تاریخچه';
+
+  @override
+  String get exportBackup => 'خروجی CSV';
+
+  @override
+  String get importBackup => 'ورود CSV یا پشتیبان قدیمی';
+
+  @override
+  String get backupExported => 'فایل CSV با موفقیت ذخیره شد.';
 
   @override
   String get backupFileError => 'بازکردن یا ذخیره فایل پشتیبان ممکن نبود.';
@@ -984,8 +1124,114 @@ class AppLocalizationsFa extends AppLocalizations {
       'حجم این فایل پشتیبان برای ورود بیش از حد زیاد است.';
 
   @override
+  String get backupEmpty =>
+      'این پشتیبان معتبر است، اما هیچ رکورد قابل ورودی ندارد.';
+
+  @override
+  String get backupScopeInvalid =>
+      'محدوده اعلام‌شده پشتیبان با داده‌های آن هماهنگ نیست.';
+
+  @override
+  String get csvHeadersInvalid =>
+      'ستون‌های الزامی فایل CSV کامل یا معتبر نیستند.';
+
+  @override
+  String csvRowInvalid(String row, String reason) {
+    return 'ردیف $row فایل CSV نامعتبر است: $reason';
+  }
+
+  @override
+  String get csvValueInvalid =>
+      'مقدار یکی از ستون‌های الزامی قابل خواندن نیست.';
+
+  @override
   String get finishActiveToImport =>
       'پیش از ورود پشتیبان، تمرین فعال را تمام کن.';
+
+  @override
+  String get planOnly => 'فقط برنامه';
+
+  @override
+  String get historyOnly => 'فقط تاریخچه';
+
+  @override
+  String get planAndHistory => 'برنامه و تاریخچه';
+
+  @override
+  String get chooseExportScope => 'نوع CSV خروجی را انتخاب کن';
+
+  @override
+  String get importGuideTitle => 'پیش از ورود فایل';
+
+  @override
+  String get importGuideBody =>
+      'یک فایل CSV پلن یا تاریخچه انتخاب کن. فایل باید UTF-8 و دارای هدرهای فارسی خروجی Gimy باشد. فایل‌های JSON نسخه‌های قبلی نیز به‌طور خودکار پشتیبانی می‌شوند.';
+
+  @override
+  String get importFieldsGuide =>
+      'مقادیر دارای ویرگول یا خط جدید باید داخل کوتیشن دوتایی باشند. هنگام خطا، شماره ردیف نامعتبر نمایش داده می‌شود.';
+
+  @override
+  String get structurePreview => 'نمای کوتاه ساختار';
+
+  @override
+  String get fullExample => 'نمایش نمونه کامل معتبر';
+
+  @override
+  String get saveExample => 'ذخیره نمونه CSV';
+
+  @override
+  String get chooseBackupFile => 'انتخاب فایل CSV یا JSON';
+
+  @override
+  String get sampleBackupLabel => 'فقط نمونه — بدون اطلاعات کاربر';
+
+  @override
+  String get backupScopeLabel => 'محدوده';
+
+  @override
+  String get backupFormatVersionLabel => 'نسخه قرارداد پشتیبان';
+
+  @override
+  String get backupAppVersionLabel => 'نسخه برنامه سازنده';
+
+  @override
+  String get backupExportedAtLabel => 'زمان خروجی (UTC)';
+
+  @override
+  String get backupWorkoutCountLabel => 'تمرین‌ها';
+
+  @override
+  String get backupExerciseCountLabel => 'حرکت‌ها';
+
+  @override
+  String get backupSessionCountLabel => 'جلسه‌های تاریخچه';
+
+  @override
+  String get backupFileSizeLabel => 'حجم فایل';
+
+  @override
+  String get backupWarnings => 'هشدارها';
+
+  @override
+  String get mergeWarning =>
+      'تعارض شناسه به‌صورت رکورد تازه وارد می‌شود. ورود تکراری رکوردهای متعارض و تغییرکرده می‌تواند نسخه تکراری بسازد.';
+
+  @override
+  String get legacyBackupWarning =>
+      'این فایل یک پشتیبان ترکیبی قدیمی و سازگار است.';
+
+  @override
+  String get replacePlanBody =>
+      'برنامه فعلی جایگزین می‌شود. تاریخچه و تنظیمات حفظ می‌شوند و چرخش با برنامه جدید هماهنگ می‌شود.';
+
+  @override
+  String get replaceHistoryBody =>
+      'تاریخچه فعلی جایگزین می‌شود. برنامه، چرخش و تنظیمات حفظ می‌شوند.';
+
+  @override
+  String get replaceAllBody =>
+      'برنامه و تاریخچه فعلی جایگزین می‌شوند. تنظیمات حفظ می‌شوند.';
 
   @override
   String get importBackupTitle => 'ورود فایل پشتیبان';
@@ -999,6 +1245,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get mergeBackup => 'ادغام';
 
   @override
+  String get addBackup => 'افزودن';
+
+  @override
   String get replaceBackup => 'جایگزینی';
 
   @override
@@ -1010,6 +1259,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String backupImported(String workouts, String sessions, String skipped) {
-    return '$workouts تمرین و $sessions جلسه وارد شد؛ $skipped مورد تکراری رد شد.';
+    return '$workouts تمرین و $sessions جلسه وارد شد؛ $skipped مورد دقیقاً تکراری رد شد.';
   }
 }

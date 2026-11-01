@@ -48,6 +48,23 @@ Future<GimyController> pumpHistory(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('history uses a clickable status card for each session', (
+    tester,
+  ) async {
+    await pumpHistory(tester);
+
+    expect(
+      find.byKey(const ValueKey('history-card-session-1')),
+      findsOneWidget,
+    );
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_outline_rounded), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('history-card-session-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Leg day'), findsWidgets);
+    expect(find.byKey(const Key('edit-history-session')), findsOneWidget);
+  });
+
   testWidgets('history delete confirms and refreshes the list in place', (
     tester,
   ) async {
@@ -85,6 +102,7 @@ void main() {
     tester
         .widget<NumericWheel>(find.byKey(const Key('history-weight-wheel')))
         .onChanged(125);
+    await tester.tap(find.byType(Switch));
     await tester.tap(find.byKey(const Key('apply-history-set-values')));
     await tester.pumpAndSettle();
 
@@ -101,6 +119,11 @@ void main() {
       controller.state.history.single.exercises.single.sets.single.weight,
       62.5,
     );
+    expect(
+      controller.state.history.single.exercises.single.sets.single.skipped,
+      true,
+    );
+    expect(controller.state.history.single.exercises.single.skipped, true);
     expect(find.byKey(const Key('save-history-session')), findsNothing);
   });
 }

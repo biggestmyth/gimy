@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_controller.dart';
 import 'core/coach_mark_tour.dart';
+import 'core/design_system.dart';
 import 'core/localization.dart';
 import 'core/rest_alerts.dart';
 import 'core/storage.dart';
@@ -24,16 +25,18 @@ Future<void> main() async {
   final routeObserver = _ActiveSessionRouteObserver();
   final alerts = LocalRestAlertService();
   final controller = GimyController(SqliteGimyRepository(), restAlerts: alerts);
-  void openActiveSession() {
+  void openActiveSession(String? restId) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final navigator = navigatorKey.currentState;
-      if (navigator == null ||
+      if (restId == null ||
+          navigator == null ||
           controller.state.draft == null ||
+          controller.state.draft!.restId != restId ||
           routeObserver.activeSessionVisible) {
         return;
       }
       navigator.push(
-        MaterialPageRoute<void>(
+        GimyPageRoute<void>(
           settings: const RouteSettings(name: activeSessionRouteName),
           builder: (_) => SessionPage(controller: controller),
         ),
@@ -85,22 +88,17 @@ class GimyApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        theme: gimyTheme(locale),
+        theme: gimyTheme(locale, Brightness.light),
+        darkTheme: gimyTheme(locale, Brightness.dark),
+        themeMode: ThemeMode.system,
         builder: (context, child) {
           if (MediaQuery.viewInsetsOf(context).bottom > 0) {
-            return child ?? const SizedBox.shrink();
+            return GimyBackground(child: child ?? const SizedBox.shrink());
           }
-          return ColoredBox(
-            color: canvas,
+          return GimyBackground(
             child: Column(
               children: [
-                Expanded(
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeBottom: true,
-                    child: child ?? const SizedBox.shrink(),
-                  ),
-                ),
+                Expanded(child: child ?? const SizedBox.shrink()),
                 SafeArea(
                   top: false,
                   child: Padding(
@@ -108,11 +106,10 @@ class GimyApp extends StatelessWidget {
                     child: Text(
                       context.l10n.creatorCredit,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w400,
-                        letterSpacing: 1,
-                        color: subdued,
+                        color: context.tokens.muted,
                         decoration: TextDecoration.none,
                       ),
                     ),
@@ -261,32 +258,40 @@ class _GimyShellState extends State<GimyShell> {
             ),
           },
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: tab,
-          onDestinationSelected: (value) => setState(() => tab = value),
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_rounded),
-              label: l10n.home,
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: GlassSurface(
+            strong: true,
+            radius: GimyRadius.modal,
+            child: NavigationBar(
+              selectedIndex: tab,
+              onDestinationSelected: (value) => setState(() => tab = value),
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home_rounded),
+                  label: l10n.home,
+                ),
+                NavigationDestination(
+                  key: historyTarget,
+                  icon: const Icon(Icons.history_rounded),
+                  label: l10n.history,
+                ),
+                NavigationDestination(
+                  key: statsTarget,
+                  icon: const Icon(Icons.insights_outlined),
+                  selectedIcon: const Icon(Icons.insights_rounded),
+                  label: l10n.stats,
+                ),
+                NavigationDestination(
+                  key: settingsTarget,
+                  icon: const Icon(Icons.tune_rounded),
+                  label: l10n.settings,
+                ),
+              ],
             ),
-            NavigationDestination(
-              key: historyTarget,
-              icon: const Icon(Icons.history_rounded),
-              label: l10n.history,
-            ),
-            NavigationDestination(
-              key: statsTarget,
-              icon: const Icon(Icons.insights_outlined),
-              selectedIcon: const Icon(Icons.insights_rounded),
-              label: l10n.stats,
-            ),
-            NavigationDestination(
-              key: settingsTarget,
-              icon: const Icon(Icons.tune_rounded),
-              label: l10n.settings,
-            ),
-          ],
+          ),
         ),
       ),
     );

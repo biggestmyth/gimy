@@ -12,7 +12,11 @@ abstract class GimyRepository {
   Future<void> finish(WorkoutSession session, AppSettings settings);
   Future<void> updateHistorySession(WorkoutSession session);
   Future<void> deleteHistorySession(String sessionId);
-  Future<void> replaceState(LocalState state);
+  Future<void> replaceState(
+    LocalState state, {
+    bool replacePlan = true,
+    bool replaceHistory = true,
+  });
 }
 
 class SqliteGimyRepository implements GimyRepository {
@@ -25,7 +29,7 @@ class SqliteGimyRepository implements GimyRepository {
   get database async => _database ??= await factory.openDatabase(
     path ?? '${await getDatabasesPath()}/gimy_v1.db',
     options: OpenDatabaseOptions(
-      version: 8,
+      version: 9,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('CREATE TABLE local_user (id TEXT PRIMARY KEY)');
@@ -48,7 +52,7 @@ class SqliteGimyRepository implements GimyRepository {
           'CREATE TABLE session (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL, workout_name TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL, follows_rotation INTEGER NOT NULL)',
         );
         await db.execute(
-          'CREATE TABLE session_exercise (id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES session(id), exercise_id TEXT NOT NULL, name TEXT NOT NULL, order_index INTEGER NOT NULL, skipped INTEGER NOT NULL, planned_sets INTEGER NOT NULL, default_reps INTEGER NOT NULL, default_weight REAL NOT NULL, snapshot_json TEXT NOT NULL DEFAULT \'{}\')',
+          'CREATE TABLE session_exercise (id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES session(id), exercise_id TEXT NOT NULL, name TEXT NOT NULL, order_index INTEGER NOT NULL, skipped INTEGER NOT NULL, deferred INTEGER NOT NULL DEFAULT 0, planned_sets INTEGER NOT NULL, default_reps INTEGER NOT NULL, default_weight REAL NOT NULL, snapshot_json TEXT NOT NULL DEFAULT \'{}\')',
         );
         await db.execute(
           'CREATE TABLE session_set (exercise_session_id TEXT NOT NULL REFERENCES session_exercise(id), set_number INTEGER NOT NULL, weight REAL NOT NULL, reps INTEGER NOT NULL, skipped INTEGER NOT NULL, completed_at TEXT NOT NULL, stages_json TEXT NOT NULL DEFAULT \'[]\', target_duration_seconds INTEGER, actual_duration_seconds INTEGER, PRIMARY KEY(exercise_session_id, set_number))',
@@ -120,6 +124,11 @@ class SqliteGimyRepository implements GimyRepository {
           await db.execute('ALTER TABLE exercise ADD COLUMN super_set_id TEXT');
           await db.execute(
             'ALTER TABLE exercise ADD COLUMN super_set_name TEXT',
+          );
+        }
+        if (oldVersion < 9) {
+          await db.execute(
+            'ALTER TABLE session_exercise ADD COLUMN deferred INTEGER NOT NULL DEFAULT 0',
           );
         }
       },
@@ -232,6 +241,7 @@ class SqliteGimyRepository implements GimyRepository {
               'weight': e['default_weight'],
             }),
             skipped: e['skipped'] == 1,
+            deferred: e['deferred'] == 1,
             sets: sets
                 .map(
                   (s) => SetLog(
@@ -375,6 +385,7 @@ class SqliteGimyRepository implements GimyRepository {
           'name': e.exercise.name,
           'order_index': i,
           'skipped': e.skipped ? 1 : 0,
+          'deferred': e.deferred ? 1 : 0,
           'planned_sets': e.exercise.sets,
           'default_reps': e.exercise.reps,
           'default_weight': e.exercise.weight,
@@ -403,8 +414,31 @@ class SqliteGimyRepository implements GimyRepository {
 
   @override
   Future<void> updateHistorySession(WorkoutSession session) async {
-    if (session.finishedAt == null) {
-      throw ArgumentError('Only completed sessions can be edited.');
+    final invalid = session.exercises.any(
+      (exercise) =>
+          !exercise.exercise.valid ||
+          exercise.sets.any(
+            (set) =>
+                set.number < 1 ||
+                set.number > exercise.exercise.sets ||
+                set.weight < 0 ||
+                set.weight > 500 ||
+                set.reps < 1 ||
+                set.reps > 100 ||
+                (set.actualDurationSeconds != null &&
+                    (set.actualDurationSeconds! < 0 ||
+                        set.actualDurationSeconds! > 86400)) ||
+                set.effectiveStages.any(
+                  (stage) =>
+                      stage.weight < 0 ||
+                      stage.weight > 500 ||
+                      stage.reps < 1 ||
+                      stage.reps > 100,
+                ),
+          ),
+    );
+    if (session.finishedAt == null || invalid) {
+      throw ArgumentError('Only valid completed sessions can be edited.');
     }
     await (await database).transaction((tx) async {
       for (
@@ -413,12 +447,26 @@ class SqliteGimyRepository implements GimyRepository {
         exerciseIndex++
       ) {
         final exerciseSessionId = '${session.id}:$exerciseIndex';
-        for (final set in session.exercises[exerciseIndex].sets) {
+        final exercise = session.exercises[exerciseIndex];
+        final exerciseUpdated = await tx.update(
+          'session_exercise',
+          {
+            'skipped': exercise.skipped ? 1 : 0,
+            'deferred': exercise.deferred ? 1 : 0,
+          },
+          where: 'id = ?',
+          whereArgs: [exerciseSessionId],
+        );
+        if (exerciseUpdated != 1) {
+          throw StateError('Completed exercise no longer exists.');
+        }
+        for (final set in exercise.sets) {
           final updated = await tx.update(
             'session_set',
             {
               'weight': set.weight,
               'reps': set.reps,
+              'skipped': set.skipped ? 1 : 0,
               'stages_json': jsonEncode(
                 set.stages.map((stage) => stage.toJson()).toList(),
               ),
@@ -462,115 +510,127 @@ class SqliteGimyRepository implements GimyRepository {
   }
 
   @override
-  Future<void> replaceState(LocalState state) async {
+  Future<void> replaceState(
+    LocalState state, {
+    bool replacePlan = true,
+    bool replaceHistory = true,
+  }) async {
     if (state.draft != null ||
-        state.workouts.isEmpty ||
-        state.workouts.any((workout) => !workout.valid) ||
-        state.history.any(
-          (session) =>
-              session.finishedAt == null ||
-              session.exerciseIndex < session.exercises.length,
-        )) {
+        replacePlan && state.workouts.any((workout) => !workout.valid) ||
+        replaceHistory &&
+            state.history.any(
+              (session) =>
+                  session.finishedAt == null ||
+                  session.exerciseIndex != session.exercises.length,
+            )) {
       throw ArgumentError('Imported state is not safe to persist.');
     }
     await (await database).transaction((tx) async {
-      await tx.delete('session_set');
-      await tx.delete('session_exercise');
-      await tx.delete('session');
-      await tx.delete('active_session');
-      await tx.delete('exercise');
-      await tx.delete('workout');
-
-      for (
-        var workoutIndex = 0;
-        workoutIndex < state.workouts.length;
-        workoutIndex++
-      ) {
-        final workout = state.workouts[workoutIndex];
-        await tx.insert('workout', {
-          'id': workout.id,
-          'program_id': 'personal-program',
-          'name': workout.name.trim(),
-          'order_index': workoutIndex,
-        });
-        for (
-          var exerciseIndex = 0;
-          exerciseIndex < workout.exercises.length;
-          exerciseIndex++
-        ) {
-          final exercise = workout.exercises[exerciseIndex];
-          await tx.insert('exercise', {
-            'id': exercise.id,
-            'workout_id': workout.id,
-            'name': exercise.name.trim(),
-            'order_index': exerciseIndex,
-            'default_sets': exercise.sets,
-            'default_reps': exercise.reps,
-            'default_weight': exercise.weight,
-            'exercise_type': exercise.exerciseType.name,
-            'default_duration_seconds': exercise.defaultDurationSeconds,
-            'super_set_id': exercise.superSetId,
-            'super_set_name': exercise.superSetName,
-            'advanced_json': jsonEncode({
-              'superSetId': exercise.superSetId,
-              'superSetName': exercise.superSetName,
-              'dropSetEnabled': exercise.dropSetEnabled,
-              'dropCount': exercise.dropCount,
-              'pyramidEnabled': exercise.pyramidEnabled,
-              'setTemplates': exercise.setTemplates
-                  .map((template) => template.toJson())
-                  .toList(),
-            }),
-          });
-        }
+      if (replaceHistory) {
+        await tx.delete('session_set');
+        await tx.delete('session_exercise');
+        await tx.delete('session');
+      }
+      if (replacePlan) {
+        await tx.delete('exercise');
+        await tx.delete('workout');
       }
 
-      for (final session in state.history) {
-        await tx.insert('session', {
-          'id': session.id,
-          'workout_id': session.workoutId,
-          'workout_name': session.workoutName,
-          'started_at': session.startedAt.toIso8601String(),
-          'finished_at': session.finishedAt!.toIso8601String(),
-          'follows_rotation': session.followsRotation ? 1 : 0,
-        });
+      if (replacePlan) {
         for (
-          var exerciseIndex = 0;
-          exerciseIndex < session.exercises.length;
-          exerciseIndex++
+          var workoutIndex = 0;
+          workoutIndex < state.workouts.length;
+          workoutIndex++
         ) {
-          final log = session.exercises[exerciseIndex];
-          final exerciseSessionId = '${session.id}:$exerciseIndex';
-          await tx.insert('session_exercise', {
-            'id': exerciseSessionId,
-            'session_id': session.id,
-            'exercise_id': log.exercise.id,
-            'name': log.exercise.name,
-            'order_index': exerciseIndex,
-            'skipped': log.skipped ? 1 : 0,
-            'planned_sets': log.exercise.sets,
-            'default_reps': log.exercise.reps,
-            'default_weight': log.exercise.weight,
-            'snapshot_json': jsonEncode(log.exercise.toJson()),
+          final workout = state.workouts[workoutIndex];
+          await tx.insert('workout', {
+            'id': workout.id,
+            'program_id': 'personal-program',
+            'name': workout.name.trim(),
+            'order_index': workoutIndex,
           });
-          for (final set in log.sets) {
-            await tx.insert('session_set', {
-              'exercise_session_id': exerciseSessionId,
-              'set_number': set.number,
-              'weight': set.weight,
-              'reps': set.reps,
-              'skipped': set.skipped ? 1 : 0,
-              'completed_at': set.completedAt.toIso8601String(),
-              'stages_json': jsonEncode(
-                set.stages.map((stage) => stage.toJson()).toList(),
-              ),
-              'target_duration_seconds': set.targetDurationSeconds,
-              'actual_duration_seconds': set.actualDurationSeconds,
+          for (
+            var exerciseIndex = 0;
+            exerciseIndex < workout.exercises.length;
+            exerciseIndex++
+          ) {
+            final exercise = workout.exercises[exerciseIndex];
+            await tx.insert('exercise', {
+              'id': exercise.id,
+              'workout_id': workout.id,
+              'name': exercise.name.trim(),
+              'order_index': exerciseIndex,
+              'default_sets': exercise.sets,
+              'default_reps': exercise.reps,
+              'default_weight': exercise.weight,
+              'exercise_type': exercise.exerciseType.name,
+              'default_duration_seconds': exercise.defaultDurationSeconds,
+              'super_set_id': exercise.superSetId,
+              'super_set_name': exercise.superSetName,
+              'advanced_json': jsonEncode({
+                'superSetId': exercise.superSetId,
+                'superSetName': exercise.superSetName,
+                'dropSetEnabled': exercise.dropSetEnabled,
+                'dropCount': exercise.dropCount,
+                'pyramidEnabled': exercise.pyramidEnabled,
+                'setTemplates': exercise.setTemplates
+                    .map((template) => template.toJson())
+                    .toList(),
+              }),
             });
           }
         }
       }
-      await _putSettings(tx, state.settings);
+
+      if (replaceHistory) {
+        for (final session in state.history) {
+          await tx.insert('session', {
+            'id': session.id,
+            'workout_id': session.workoutId,
+            'workout_name': session.workoutName,
+            'started_at': session.startedAt.toIso8601String(),
+            'finished_at': session.finishedAt!.toIso8601String(),
+            'follows_rotation': session.followsRotation ? 1 : 0,
+          });
+          for (
+            var exerciseIndex = 0;
+            exerciseIndex < session.exercises.length;
+            exerciseIndex++
+          ) {
+            final log = session.exercises[exerciseIndex];
+            final exerciseSessionId = '${session.id}:$exerciseIndex';
+            await tx.insert('session_exercise', {
+              'id': exerciseSessionId,
+              'session_id': session.id,
+              'exercise_id': log.exercise.id,
+              'name': log.exercise.name,
+              'order_index': exerciseIndex,
+              'skipped': log.skipped ? 1 : 0,
+              'deferred': log.deferred ? 1 : 0,
+              'planned_sets': log.exercise.sets,
+              'default_reps': log.exercise.reps,
+              'default_weight': log.exercise.weight,
+              'snapshot_json': jsonEncode(log.exercise.toJson()),
+            });
+            for (final set in log.sets) {
+              await tx.insert('session_set', {
+                'exercise_session_id': exerciseSessionId,
+                'set_number': set.number,
+                'weight': set.weight,
+                'reps': set.reps,
+                'skipped': set.skipped ? 1 : 0,
+                'completed_at': set.completedAt.toIso8601String(),
+                'stages_json': jsonEncode(
+                  set.stages.map((stage) => stage.toJson()).toList(),
+                ),
+                'target_duration_seconds': set.targetDurationSeconds,
+                'actual_duration_seconds': set.actualDurationSeconds,
+              });
+            }
+          }
+        }
+      }
+      if (replacePlan) await _putSettings(tx, state.settings);
     });
   }
 

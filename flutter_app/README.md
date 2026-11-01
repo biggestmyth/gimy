@@ -1,6 +1,6 @@
-# Gimy 2.3.0 — نسخه توسعه‌یافته بر پایه نسخه امن ۲٫۲
+# Gimy 2.7.3 — فرم منظم، انتقال CSV و اعتبارسنجی دسترس‌پذیر
 
-این سند مرجع نسخه `2.3.0+14` اپلیکیشن **Gimy** است. توسعه روی baseline پایدار
+این سند مرجع نسخه `2.7.3+21` اپلیکیشن **Gimy** است. توسعه روی baseline پایدار
 `2.2.0+13` انجام شده و tagهای `v2.2.0` و `safe-stable-v2.2.0` همچنان بدون تغییر
 برای بازیابی نسخه امن نگهداری می‌شوند.
 
@@ -17,15 +17,15 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 | مورد | مقدار |
 | --- | --- |
 | نام اپ | Gimy |
-| نسخه نمایشی | `2.3.0` |
-| Android versionCode | `14` |
+| نسخه نمایشی | `2.7.3` |
+| Android versionCode | `21` |
 | Package ID نسخه release | `com.gimy.app` |
 | Package ID تست دستگاه | `com.gimy.app.acceptance` |
 | حداقل Android | Android 7.0 / API 24 |
 | target SDK اعتبارسنجی‌شده | API 36 |
 | جهت نمایش | فقط Portrait |
 | زبان‌ها | فارسی و انگلیسی |
-| ذخیره‌سازی | SQLite محلی، schema version 8 + Export/Import JSON |
+| ذخیره‌سازی | SQLite محلی، schema version 9 + Export/Import CSV و ورودی JSON قدیمی |
 | نیاز به اینترنت در release | ندارد |
 | حساب کاربری و backend | ندارد |
 | baseline پایدار | `912e17d822226ca0bea32b01b62b7202d3d5d083` |
@@ -118,9 +118,9 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 - سه نوع حرکت: وزن/تکرار عادی، چند ست زمان‌دار و یک فعالیت فقط زمان‌دار.
 - تایمر حرکت زمان‌دار با نمایش زمان هدف و سپری‌شده، پایان زودتر، Skip و ثبت
   نتیجه واقعی در snapshot و History.
-- اکشن `Send to Next` برای جابه‌جایی قطعی بلوک حرکت فعلی با بلوک بعدی؛ برای
-  Superset کل گروه با هم منتقل می‌شود و Setهای قبلاً ثبت‌شده همراه snapshot همان
-  حرکت باقی می‌مانند. این اکشن روی آخرین بلوک غیرفعال است.
+- اکشن `Go to Next Exercise` باقی‌مانده حرکت فعلی را skipped می‌کند؛ داخل
+  Superset باقی‌مانده کل بلوک گروه skipped می‌شود. ترتیب برنامه و نتایج
+  کامل‌شده قبلی تغییر نمی‌کنند و تایمر فعال، زمان واقعی سپری‌شده را نگه می‌دارد.
 
 #### رفتار Skip
 
@@ -146,8 +146,10 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 - صفحه Rest حرکت/ست/Superset بعدی یا پیام پایان جلسه را نشان می‌دهد.
 - پایان Rest با notification اختصاصی و vibration اعلام می‌شود؛ permission اعلان
   در Androidهای جدید یک بار درخواست می‌شود و رد آن مانع ادامه تمرین نیست.
-- ثبت set جدید، Skip Rest یا پایان جلسه اعلان قبلی را cancel می‌کند و یک شناسه
-  ثابت از اعلان تکراری جلوگیری می‌کند.
+- افزودن زمان، همان شناسه Rest را reschedule می‌کند. Skip Rest، Go to Next و
+  پایان جلسه اعلان را cancel می‌کنند و callback با شناسه قدیمی نادیده گرفته می‌شود.
+- زمان‌بندی Android از حالت `inexactAllowWhileIdle` استفاده می‌کند؛ در Doze،
+  force-stop، DND، permission ردشده یا محدودیت OEM تحویل دقیق تضمین نمی‌شود.
 
 ### ۷. خلاصه و ذخیره جلسه
 
@@ -166,15 +168,20 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 
 - نمایش جلسات کامل‌شده از جدید به قدیم.
 - نمایش تاریخ، ساعت، مدت و تعداد Setهای کامل‌شده.
-- صفحه جزئیات و امکان ویرایش وزن، تکرار و زمان واقعی ثبت‌شده.
+- صفحه جزئیات و امکان ویرایش وزن، تکرار، زمان واقعی و وضعیت کامل/ردشده.
 - حذف جلسه فقط پس از تأیید و پاک‌سازی اتمیک تمام child rowها.
 - نمایش Superset، Drop Stage، وزن، تکرار و موارد Skip‌شده.
 - History از snapshot مستقل نام و تنظیمات حرکت استفاده می‌کند؛ ویرایش یا حذف
   حرکت در برنامه زنده، جلسات قبلی را خراب نمی‌کند.
-- Export یک فایل JSON نسخه‌دار از Plan و History با metadata نسخه اپ و schema.
-- Import معتبرسنجی‌شده با دو حالت `Merge` و `Replace`؛ Merge بر اساس UUID
-  idempotent است و duplicate نمی‌سازد. Replace پس از تأیید و ساخت backup ایمنی
-  محلی انجام می‌شود، Settings را حفظ می‌کند و هنگام جلسه فعال در دسترس نیست.
+- Export پلن و تاریخچه به‌صورت دو CSV مستقل با هدر فارسی، جداکننده ویرگول و
+  UTF-8 BOM انجام می‌شود تا فارسی در Excel درست باز شود. قرارداد کامل در
+  `BACKUP_FORMAT.md` است.
+- Import نوع CSV را از هدر تشخیص می‌دهد، شماره دقیق ردیف نامعتبر را گزارش می‌کند
+  و برای مهاجرت، فایل‌های JSON نسخه‌های قبلی را نیز می‌خواند.
+- در `Merge` رکورد دقیقاً یکسان رد می‌شود و collision با payload متفاوت با شناسه
+  جدید و رابطه‌های بازنگاشت‌شده append می‌شود؛ ورود تکراری collision تغییرکرده
+  می‌تواند duplicate بسازد. `Replace` فقط scope اعلام‌شده را اتمیک جایگزین می‌کند،
+  Settings/onboarding را حفظ می‌کند و پیش از اجرا backup ایمنی ترکیبی می‌سازد.
 - فایل ورودی به شناسه‌های داخلی rowهای SQLite وابسته نیست و خطاهای فایل به فارسی
   و انگلیسی نمایش داده می‌شوند.
 
@@ -363,6 +370,7 @@ flutter_app/
 │   │   ├── app_controller.dart      state، serialization و persistence boundary
 │   │   ├── backup.dart              فرمت، validation و merge/replace پشتیبان
 │   │   ├── backup_files.dart        SAF اندروید و backup ایمنی محلی
+│   │   ├── csv_backup.dart          CSV فارسی پلن/تاریخچه و fallback ورودی JSON
 │   │   ├── coach_mark_tour.dart     tutorialهای Spotlight
 │   │   ├── localization.dart        اعداد فارسی/عربی، تاریخ شمسی و parser
 │   │   ├── models.dart              مدل برنامه، template، session و history
@@ -443,7 +451,7 @@ flutter test
 - viewport کوچک و بزرگ بدون overflow
 - انتخاب زبان اولین اجرا و migration نصب قدیمی
 - حرکت‌های زمان‌دار و persistence زمان واقعی
-- Superset نام‌دار و چندعضوی، Send to Next و preview صفحه Rest
+- Superset نام‌دار ۱ تا ۱۰ عضوی، Go to Next و preview صفحه Rest
 - lifecycle اعلان و cancel شدن آن
 - round-trip، validation، idempotency و persistence مربوط به Export/Import
 
@@ -473,7 +481,7 @@ flutter build apk \
 flutter build apk \
   --release \
   --obfuscate \
-  --split-debug-info=build/symbols-v2.3.0
+  --split-debug-info=build/symbols-v2.7.3
 ```
 
 خروجی پیش‌فرض:
@@ -597,7 +605,7 @@ adb shell dumpsys package com.gimy.app | grep -E 'versionCode|versionName'
 
 ---
 
-- **وضعیت این نسخه:** توسعه ۲٫۳ روی Stable / Safe baseline ۲٫۲
+- **وضعیت این نسخه:** توسعه ۲٫۷٫۳ روی Stable / Safe baseline ۲٫۲
 - **سازندگان درج‌شده در اپ:** A.H and M.S
 - **مدل داده:** Local-first, offline-only
 - **هدف:** ثبت ساده، قابل‌اعتماد و قابل‌بازیابی تمرین روی Android

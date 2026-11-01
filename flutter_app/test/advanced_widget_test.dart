@@ -61,21 +61,24 @@ void main() {
         find.widgetWithText(TextField, 'Default sets'),
         '2',
       );
-      await tester.ensureVisible(find.text('Set Options'));
-      await tester.tap(find.text('Set Options'));
+      await tester.ensureVisible(find.text('Advanced Options'));
+      await tester.tap(find.text('Advanced Options'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Super Set'));
       await tester.tap(find.text('Super Set'));
+      await tester.pumpAndSettle();
+      expect(find.text('How many exercises?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm-super-set-size')));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('super-set-name')),
         'Arms giant set',
       );
-      await tester.ensureVisible(find.text('Drop Set'));
-      await tester.tap(find.text('Drop Set'));
+      await tester.ensureVisible(find.byKey(const Key('primary-drop-set')));
+      await tester.tap(find.byKey(const Key('primary-drop-set')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Pyramid Weight'));
-      await tester.tap(find.text('Pyramid Weight'));
+      await tester.ensureVisible(find.byKey(const Key('primary-pyramid')));
+      await tester.tap(find.byKey(const Key('primary-pyramid')));
       await tester.pumpAndSettle();
       for (var n = 1; n <= 2; n++) {
         for (var stage = 1; stage <= 2; stage++) {
@@ -163,7 +166,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(saved!.valid, true);
     expect(saved!.exercises.first.supersetGroupId, isNull);
-    expect(saved!.exercises[1].supersetGroupId, isNull);
+    expect(saved!.exercises[1].supersetGroupId, 'g');
     expect(tester.takeException(), isNull);
   });
 

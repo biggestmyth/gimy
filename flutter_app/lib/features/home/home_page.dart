@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_controller.dart';
+import '../../core/design_system.dart';
 import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
@@ -26,7 +27,7 @@ class HomePage extends StatelessWidget {
   final HomeTourTargets? tourTargets;
   Future<void> open(BuildContext context) => Navigator.push(
     context,
-    MaterialPageRoute(
+    GimyPageRoute(
       settings: const RouteSettings(name: activeSessionRouteName),
       builder: (_) => SessionPage(controller: controller),
     ),
@@ -45,33 +46,20 @@ class HomePage extends StatelessWidget {
   Future<void> choose(BuildContext context) async {
     final l10n = context.l10n;
     final numbers = context.numbers;
-    final selected = await showModalBottomSheet<Workout>(
+    final selected = await showGimyBottomSheet<Workout>(
       context: context,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
+      builder: (sheet) => GimyPopupScaffold(
+        title: l10n.chooseWorkout,
+        subtitle: l10n.chooseWorkoutHint,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(sheet),
+            child: Text(l10n.cancel),
+          ),
+        ],
         child: ListView(
           shrinkWrap: true,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.chooseWorkout,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.chooseWorkoutHint,
-                    style: const TextStyle(color: subdued),
-                  ),
-                ],
-              ),
-            ),
             for (final workout in controller.state.workouts)
               ListTile(
                 title: Text(workout.name),
@@ -110,10 +98,9 @@ class HomePage extends StatelessWidget {
                   children: [
                     Text(
                       l10n.brandName,
-                      style: const TextStyle(
-                        color: accent,
+                      style: TextStyle(
+                        color: context.tokens.primary,
                         fontSize: 36,
-                        letterSpacing: -2,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -121,13 +108,14 @@ class HomePage extends StatelessWidget {
                       l10n.sessionCount(
                         numbers.integer(controller.state.history.length),
                       ),
-                      style: const TextStyle(color: subdued, fontSize: 12),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
-                Padding(
+                GlassSurface(
                   key: tourTargets?.nextWorkout,
-                  padding: const EdgeInsets.symmetric(vertical: 44),
+                  strong: true,
+                  padding: const EdgeInsets.all(24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -141,12 +129,8 @@ class HomePage extends StatelessWidget {
                       const SizedBox(height: 18),
                       Text(
                         draft?.workoutName ?? next.name,
-                        style: const TextStyle(
-                          fontSize: 46,
-                          height: 1.06,
-                          letterSpacing: -2,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: Theme.of(context).textTheme.displaySmall
+                            ?.copyWith(fontSize: 40, height: 1.06),
                       ),
                       const SizedBox(height: 18),
                       Text(
@@ -163,7 +147,8 @@ class HomePage extends StatelessWidget {
                             : l10n.setsRecorded(
                                 numbers.integer(draft.completedSets),
                               ),
-                        style: const TextStyle(color: subdued, fontSize: 15),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: context.tokens.muted),
                       ),
                       const SizedBox(height: 36),
                       for (
@@ -182,8 +167,8 @@ class HomePage extends StatelessWidget {
                                 width: 30,
                                 child: Text(
                                   numbers.twoDigits(i + 1),
-                                  style: const TextStyle(
-                                    color: subdued,
+                                  style: TextStyle(
+                                    color: context.tokens.muted,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -193,7 +178,7 @@ class HomePage extends StatelessWidget {
                                   draft == null
                                       ? next.exercises[i].name
                                       : draft.exercises[i].exercise.name,
-                                  style: const TextStyle(fontSize: 16),
+                                  style: Theme.of(context).textTheme.bodyLarge,
                                 ),
                               ),
                             ],

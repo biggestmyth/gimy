@@ -18,7 +18,24 @@ class _SetupPageState extends State<SetupPage> {
   bool introComplete = false;
   int count = 4;
   int? index;
+  String? pendingWorkoutName;
   final workouts = <Workout>[];
+
+  Future<void> openWorkout(int nextIndex) async {
+    final existingName = nextIndex < workouts.length
+        ? workouts[nextIndex].name
+        : '';
+    final selectedName = await showWorkoutNamePopup(
+      context: context,
+      initialName: existingName,
+    );
+    if (!mounted || selectedName == null) return;
+    setState(() {
+      pendingWorkoutName = selectedName;
+      index = nextIndex;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -86,6 +103,7 @@ class _SetupPageState extends State<SetupPage> {
       return WorkoutEditor(
         key: ValueKey(index),
         initial: index! < workouts.length ? workouts[index!] : null,
+        initialName: pendingWorkoutName,
         title: l10n.workoutProgress(
           numbers.integer(index! + 1),
           numbers.integer(count),
@@ -108,7 +126,10 @@ class _SetupPageState extends State<SetupPage> {
             workouts.add(workout);
           }
           if (index! + 1 < count) {
-            setState(() => index = index! + 1);
+            final nextIndex = index! + 1;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) openWorkout(nextIndex);
+            });
           } else {
             final success = await widget.controller.saveProgram(
               workouts.take(count).toList(),
@@ -171,7 +192,7 @@ class _SetupPageState extends State<SetupPage> {
                     ),
                     const SizedBox(height: 36),
                     FilledButton(
-                      onPressed: () => setState(() => index = 0),
+                      onPressed: () => openWorkout(0),
                       child: Text(l10n.setupRoutine),
                     ),
                     const SizedBox(height: 20),

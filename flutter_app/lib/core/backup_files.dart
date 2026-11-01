@@ -19,7 +19,21 @@ class BackupFileService {
       }) ??
       false;
 
-  Future<String?> pickJson() => _channel.invokeMethod<String>('pickJsonFile');
+  Future<bool> saveCsv({
+    required String fileName,
+    required String contents,
+  }) async =>
+      await _channel.invokeMethod<bool>('saveTextFile', {
+        'fileName': fileName,
+        'mimeType': 'text/csv',
+        'contents': contents,
+      }) ??
+      false;
+
+  Future<String?> pickData() => _channel.invokeMethod<String>('pickDataFile');
+
+  Future<String> appVersion() async =>
+      await _channel.invokeMethod<String>('getAppVersion') ?? 'unknown';
 
   Future<String> writeSafetyBackup(String contents) async {
     final databaseDirectory = Directory(await getDatabasesPath());

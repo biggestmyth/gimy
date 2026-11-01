@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import 'design_system.dart';
 import 'widgets.dart';
 
 class CoachMarkStep {
@@ -108,7 +109,7 @@ class _CoachMarkTourState extends State<CoachMarkTour> {
     if (targetContext != null) {
       await Scrollable.ensureVisible(
         targetContext,
-        duration: const Duration(milliseconds: 220),
+        duration: gimyMotion(context),
         curve: Curves.easeOut,
         alignment: .5,
       );

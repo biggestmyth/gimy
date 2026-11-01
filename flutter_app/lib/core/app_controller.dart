@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'backup.dart';
+import 'csv_backup.dart';
 import 'models.dart';
 import 'rest_alerts.dart';
 import 'session_logic.dart';
@@ -27,6 +28,7 @@ class GimyController extends ChangeNotifier {
   Future<void> load() async {
     try {
       state = await repository.load();
+      await _reconcileRestAlertOnLoad();
       loaded = true;
       error = null;
     } catch (_) {
@@ -113,17 +115,32 @@ class GimyController extends ChangeNotifier {
       _run(() => repository.updateHistorySession(session));
   Future<bool> deleteHistorySession(String sessionId) =>
       _run(() => repository.deleteHistorySession(sessionId));
-  String createBackup() => encodeBackup(state);
-  Future<ImportResult> importBackup(String source, ImportMode mode) async {
+  String createBackup(BackupScope scope, String appVersion) =>
+      encodeBackup(state, scope: scope, appVersion: appVersion);
+  String createCsv(BackupScope scope) => encodeCsvBackup(state, scope);
+  Future<ImportResult> importBackup(
+    String source,
+    ImportMode mode, {
+    BackupScope? expectedScope,
+  }) async {
     if (busy) throw const BackupException('busy');
     if (state.draft != null) throw const BackupException('activeSession');
     busy = true;
     error = null;
     notifyListeners();
     try {
-      final incoming = decodeBackup(source);
-      final result = resolveImport(state, incoming, mode);
-      await repository.replaceState(result.state);
+      final decoded = decodeImportData(source);
+      final incoming = expectedScope == null
+          ? decoded
+          : narrowBackupScope(decoded, expectedScope);
+      final latest = await repository.load();
+      if (latest.draft != null) throw const BackupException('activeSession');
+      final result = resolveImport(latest, incoming, mode);
+      await repository.replaceState(
+        result.state,
+        replacePlan: incoming.scope.includesPlan,
+        replaceHistory: incoming.scope.includesHistory,
+      );
       state = await repository.load();
       return result;
     } on BackupException {
@@ -199,16 +216,24 @@ class GimyController extends ChangeNotifier {
     await repository.saveDraft(next);
     await _syncRestAlert(next);
   });
-  Future<bool> sendItNext() => _run(() async {
+  Future<bool> startTimedSet() => _run(() async {
     final draft = state.draft;
-    if (draft == null || !canDeferCurrentExercise(draft)) {
-      throw StateError('No exercise to defer.');
+    if (draft == null || draft.remainingRest(now()) > 0) {
+      throw StateError('No timed exercise is ready.');
     }
-    await repository.saveDraft(deferCurrentExercise(draft));
+    await repository.saveDraft(startTimedUnit(draft, now()));
+  });
+  Future<bool> goToNextExercise() => _run(() async {
+    final draft = state.draft;
+    if (draft == null || !canGoToNextExercise(draft)) {
+      throw StateError('No exercise is ready.');
+    }
+    await repository.saveDraft(deferCurrentExerciseBlock(draft));
+    await _cancelRestAlert();
   });
   Future<bool> skipRest() => _run(() async {
-    await _cancelRestAlert();
     await repository.saveDraft(state.draft!.copyWith(clearRest: true));
+    await _cancelRestAlert();
   });
   Future<bool> addRest() => _run(() async {
     final draft = state.draft!;
@@ -217,6 +242,7 @@ class GimyController extends ChangeNotifier {
         : now();
     final next = draft.copyWith(
       restUntil: base.add(const Duration(seconds: 30)),
+      restId: draft.restId ?? newId(),
     );
     await repository.saveDraft(next);
     await _syncRestAlert(next);
@@ -230,6 +256,7 @@ class GimyController extends ChangeNotifier {
           )
         : state.settings;
     await repository.finish(session, settings);
+    await _cancelRestAlert();
   });
 
   void _validateLanguage(String code) {
@@ -240,7 +267,7 @@ class GimyController extends ChangeNotifier {
 
   Future<void> _syncRestAlert(WorkoutSession session) async {
     final deadline = session.restUntil;
-    if (deadline == null || session.readyToFinish) {
+    if (deadline == null || session.readyToFinish || session.restId == null) {
       await _cancelRestAlert();
       return;
     }
@@ -257,11 +284,13 @@ class GimyController extends ChangeNotifier {
     try {
       await restAlerts.schedule(
         at: deadline,
+        restId: session.restId!,
         languageCode: state.settings.languageCode,
+        workoutName: session.workoutName,
         nextExerciseName: session.current.exercise.name,
       );
     } catch (_) {
-      // The in-app timer and haptics continue even when alerts are unavailable.
+      // The visible in-app timer continues even when alerts are unavailable.
     }
   }
 
@@ -270,6 +299,44 @@ class GimyController extends ChangeNotifier {
       await restAlerts.cancel();
     } catch (_) {
       // Cancellation failures must not make the active session unusable.
+    }
+  }
+
+  Future<void> _reconcileRestAlertOnLoad() async {
+    var draft = state.draft;
+    final deadline = draft?.restUntil;
+    if (draft == null || deadline == null) return;
+    if (!deadline.isAfter(now())) {
+      await _cancelRestAlert();
+      await repository.saveDraft(draft.copyWith(clearRest: true));
+      state = await repository.load();
+      return;
+    }
+    if (!state.settings.hasRequestedNotificationPermission) return;
+    if (draft.restId == null) {
+      draft = draft.copyWith(restId: newId());
+      await repository.saveDraft(draft);
+      state = await repository.load();
+    }
+    try {
+      await restAlerts.schedule(
+        at: deadline,
+        restId: draft.restId!,
+        languageCode: state.settings.languageCode,
+        workoutName: draft.workoutName,
+        nextExerciseName: draft.current.exercise.name,
+      );
+    } catch (_) {
+      // Resume reconciliation must not block loading the offline app.
+    }
+  }
+
+  Future<void> reconcileRestAlert() async {
+    if (busy) return;
+    try {
+      await _reconcileRestAlertOnLoad();
+    } catch (_) {
+      // Resume reconciliation is best-effort and must not interrupt a session.
     }
   }
 }

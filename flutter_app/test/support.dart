@@ -117,8 +117,17 @@ class MemoryRepository implements GimyRepository {
   }
 
   @override
-  Future<void> replaceState(LocalState replacement) async {
+  Future<void> replaceState(
+    LocalState replacement, {
+    bool replacePlan = true,
+    bool replaceHistory = true,
+  }) async {
     await check();
-    state = replacement;
+    state = LocalState(
+      workouts: replacePlan ? replacement.workouts : state.workouts,
+      settings: replacePlan ? replacement.settings : state.settings,
+      draft: state.draft,
+      history: replaceHistory ? replacement.history : state.history,
+    );
   }
 }

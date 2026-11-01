@@ -92,6 +92,7 @@ TrainingStats calculateStats(
 
     for (final exercise in session.exercises) {
       totalSets += exercise.exercise.sets;
+      if (exercise.exercise.exerciseType != ExerciseType.standard) continue;
       for (final set in exercise.sets) {
         for (final stage in set.effectiveStages.where(
           (stage) => !stage.skipped,

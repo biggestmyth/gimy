@@ -75,7 +75,7 @@ void main() {
   });
 
   test(
-    'deleting members preserves order indexes and dissolves a lone member',
+    'deleting members preserves order indexes and a permitted lone member',
     () async {
       sqfliteFfiInit();
       final temp = Directory.systemTemp.createTempSync('gimy-super-set-');
@@ -114,8 +114,8 @@ void main() {
         afterFirstDelete.first,
         afterFirstDelete.last,
       ]);
-      expect(afterSecondDelete.first.superSetId, isNull);
-      expect(afterSecondDelete.first.superSetName, isNull);
+      expect(afterSecondDelete.first.superSetId, 'g');
+      expect(afterSecondDelete.first.superSetName, 'Chest circuit');
     },
   );
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:gimy/core/app_controller.dart';
+import 'package:gimy/core/localization.dart';
 import 'package:gimy/core/storage.dart';
 import 'package:gimy/main.dart';
 import 'package:sqflite/sqflite.dart';
@@ -34,7 +35,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Set up my routine'));
     await tester.pumpAndSettle();
-    await tester.enterText(input('Workout name'), 'تمرین ترکیبی');
+    await tester.enterText(
+      find.byKey(const Key('workout-name-popup-field')),
+      'تمرین ترکیبی',
+    );
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Add exercise'));
     await tester.pumpAndSettle();
@@ -110,7 +116,10 @@ void main() {
     await tester.tap(find.text('تاریخچه'));
     await tester.pumpAndSettle();
     expect(find.text('تمرین ترکیبی'), findsOneWidget);
-    expect(find.textContaining('مهر'), findsOneWidget);
+    final historyDate = NumberFormatter(
+      tester.element(find.text('تمرین ترکیبی')),
+    ).date(controller.state.history.single.startedAt);
+    expect(find.textContaining(historyDate), findsOneWidget);
     await tester.tap(find.text('تمرین ترکیبی'));
     await tester.pumpAndSettle();
     expect(find.text('۶۰٫۵ کیلوگرم × ۱۰'), findsOneWidget);

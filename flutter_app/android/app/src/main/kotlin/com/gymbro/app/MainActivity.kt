@@ -3,6 +3,7 @@ package com.gymbro.app
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
@@ -20,6 +21,16 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
                 when (call.method) {
+                    "getAppVersion" -> {
+                        val packageInfo = packageManager.getPackageInfo(packageName, 0)
+                        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            packageInfo.longVersionCode
+                        } else {
+                            @Suppress("DEPRECATION")
+                            packageInfo.versionCode.toLong()
+                        }
+                        result.success("${packageInfo.versionName}+$versionCode")
+                    }
                     "saveTextFile" -> {
                         pendingResult = result
                         pendingContents = call.argument<String>("contents") ?: ""
@@ -33,11 +44,20 @@ class MainActivity : FlutterActivity() {
                         }
                         startActivityForResult(intent, REQUEST_SAVE)
                     }
-                    "pickJsonFile" -> {
+                    "pickDataFile" -> {
                         pendingResult = result
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "application/json"
+                            type = "*/*"
+                            putExtra(
+                                Intent.EXTRA_MIME_TYPES,
+                                arrayOf(
+                                    "text/csv",
+                                    "text/comma-separated-values",
+                                    "text/plain",
+                                    "application/json",
+                                ),
+                            )
                         }
                         startActivityForResult(intent, REQUEST_OPEN)
                     }

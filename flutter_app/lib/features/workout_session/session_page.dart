@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_controller.dart';
 import '../../core/coach_mark_tour.dart';
+import '../../core/design_system.dart';
 import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/session_logic.dart';
@@ -37,8 +38,6 @@ class SessionPage extends StatefulWidget {
 
 class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
   Timer? ticker;
-  int? previousRestSeconds;
-  bool suppressRestFeedback = false;
   final tourTargets = WorkoutTourTargets();
   @override
   void initState() {
@@ -49,28 +48,15 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
 
   void _tick() {
     if (!mounted) return;
-    final session = widget.controller.state.draft;
-    final rest = session?.remainingRest(widget.controller.now()) ?? 0;
-    if (previousRestSeconds != null && previousRestSeconds! > 0 && rest == 0) {
-      if (!suppressRestFeedback) unawaited(_playRestFinishedHaptics());
-      suppressRestFeedback = false;
-    }
-    previousRestSeconds = rest;
     setState(() {});
-  }
-
-  Future<void> _playRestFinishedHaptics() async {
-    for (var burst = 0; burst < 3; burst++) {
-      await HapticFeedback.mediumImpact();
-      if (burst < 2) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
-    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+    if (state == AppLifecycleState.resumed && mounted) {
+      widget.controller.reconcileRestAlert();
+      setState(() {});
+    }
   }
 
   @override
@@ -190,6 +176,45 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                         ),
                       ),
                     ),
+                  if (session.current.deferred)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        margin: const EdgeInsetsDirectional.only(bottom: 10),
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          10,
+                          5,
+                          10,
+                          5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.tokens.warning.withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(GimyRadius.pill),
+                          border: Border.all(
+                            color: context.tokens.warning.withValues(alpha: .4),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              color: context.tokens.warning,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              context.l10n.historyStatusDeferred,
+                              style: TextStyle(
+                                color: context.tokens.warning,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -208,15 +233,13 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                       ),
                       const SizedBox(width: 12),
                       if (exercise.exerciseType != ExerciseType.durationOnly)
-                        Container(
+                        GlassSurface(
+                          strong: true,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 10,
                           ),
-                          decoration: BoxDecoration(
-                            color: panel,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          radius: GimyRadius.small,
                           child: Column(
                             children: [
                               Eyebrow(context.l10n.set),
@@ -227,8 +250,8 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                                   context.numbers.integer(exercise.sets),
                                 ),
                                 key: const Key('current-set'),
-                                style: const TextStyle(
-                                  color: accent,
+                                style: TextStyle(
+                                  color: context.tokens.primary,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 20,
                                 ),
@@ -263,8 +286,10 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                             targetSeconds: exercise.defaultDurationSeconds!,
                             enabled: !controller.busy,
                             now: controller.now,
-                            canSendNext: canDeferCurrentExercise(session),
-                            onSendNext: controller.sendItNext,
+                            startedAt: session.timedStartedAt,
+                            onStart: controller.startTimedSet,
+                            canSendNext: canGoToNextExercise(session),
+                            onSendNext: () => _confirmGoToNext(context),
                             onComplete: controller.logTimedSet,
                             onSkip: (actual, wholeExercise) async {
                               final success = await controller.logTimedSet(
@@ -273,12 +298,17 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                                 skipExercise: wholeExercise,
                               );
                               if (wholeExercise && success && context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(context.l10n.exerciseSkipped),
-                                    duration: const Duration(seconds: 1),
-                                  ),
-                                );
+                                final next = controller.state.draft;
+                                if (next != null && !next.readyToFinish) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        context.l10n.exerciseSkipped,
+                                      ),
+                                      duration: const Duration(seconds: 1),
+                                    ),
+                                  );
+                                }
                               }
                             },
                           )
@@ -291,8 +321,8 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                             initialWeight: session.initialWeight,
                             initialReps: session.initialReps,
                             enabled: !controller.busy,
-                            canSendNext: canDeferCurrentExercise(session),
-                            onSendNext: controller.sendItNext,
+                            canSendNext: canGoToNextExercise(session),
+                            onSendNext: () => _confirmGoToNext(context),
                             onComplete: (weight, reps) =>
                                 controller.logSet(weight, reps),
                             onSkip: (weight, reps, wholeExercise) async {
@@ -303,12 +333,17 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                                 skipExercise: wholeExercise,
                               );
                               if (wholeExercise && success && context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(context.l10n.exerciseSkipped),
-                                    duration: const Duration(seconds: 1),
-                                  ),
-                                );
+                                final next = controller.state.draft;
+                                if (next != null && !next.readyToFinish) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        context.l10n.exerciseSkipped,
+                                      ),
+                                      duration: const Duration(seconds: 1),
+                                    ),
+                                  );
+                                }
                               }
                             },
                           ),
@@ -320,7 +355,8 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                     child: LinearProgressIndicator(
                       value: session.recordedStages / session.totalStages,
                       minHeight: 2,
-                      backgroundColor: panel,
+                      backgroundColor: context.tokens.glassStrong,
+                      color: context.tokens.primary,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -369,6 +405,25 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
                       : widget.controller.addRest,
                   child: Text(context.l10n.addThirtySeconds),
                 ),
+                TextButton.icon(
+                  key: const Key('rest-go-next-exercise'),
+                  onPressed:
+                      widget.controller.busy ||
+                          !canGoToNextExercise(widget.controller.state.draft!)
+                      ? null
+                      : () => _confirmGoToNext(context),
+                  icon: const Icon(Icons.swap_vert_rounded),
+                  label: Text(context.l10n.goToNextExercise),
+                ),
+                if (!canGoToNextExercise(widget.controller.state.draft!))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      context.l10n.postponeUnavailableLast,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                 const SizedBox(height: 12),
               ],
             ),
@@ -377,11 +432,7 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
               child: FilledButton(
                 onPressed: widget.controller.busy
                     ? null
-                    : () async {
-                        suppressRestFeedback = true;
-                        final success = await widget.controller.skipRest();
-                        if (!success) suppressRestFeedback = false;
-                      },
+                    : widget.controller.skipRest,
                 child: Text(context.l10n.skipRest),
               ),
             ),
@@ -394,7 +445,7 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
   String _restPreviewLabel(BuildContext context) {
     final preview = restPreview(widget.controller.state.draft!);
     final numbers = context.numbers;
-    return switch (preview.type) {
+    final base = switch (preview.type) {
       RestPreviewType.nextSet => context.l10n.upNextSet(
         preview.exerciseName!,
         numbers.integer(preview.setNumber!),
@@ -412,6 +463,44 @@ class _SessionPageState extends State<SessionPage> with WidgetsBindingObserver {
       ),
       RestPreviewType.finished => context.l10n.lastExerciseAlmostDone,
     };
+    if (preview.targetDurationSeconds == null) return base;
+    return '$base · ${context.l10n.targetDuration(numbers.clock(preview.targetDurationSeconds!))}';
+  }
+
+  Future<void> _confirmGoToNext(BuildContext context) async {
+    final session = widget.controller.state.draft;
+    if (session == null || !canGoToNextExercise(session)) return;
+    final confirmed = await showGimyBottomSheet<bool>(
+      context: context,
+      builder: (sheetContext) => GimyPopupScaffold(
+        title: context.l10n.goToNextExercise,
+        subtitle: session.inSuperset
+            ? context.l10n.goNextSupersetWarning
+            : context.l10n.goNextExerciseWarning,
+        maxContentHeight: 1,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(sheetContext, false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton.icon(
+            key: const Key('confirm-go-next-exercise'),
+            onPressed: () => Navigator.pop(sheetContext, true),
+            icon: const Icon(Icons.swap_vert_rounded),
+            label: Text(context.l10n.goToNextExercise),
+          ),
+        ],
+        child: const SizedBox.shrink(),
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      final success = await widget.controller.goToNextExercise();
+      if (success && context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.exercisePostponed)));
+      }
+    }
   }
 
   Widget _summary(BuildContext context, WorkoutSession session) => Scaffold(
@@ -536,6 +625,8 @@ class TimedSetInput extends StatefulWidget {
     required this.targetSeconds,
     required this.enabled,
     required this.now,
+    required this.startedAt,
+    required this.onStart,
     required this.onComplete,
     required this.onSkip,
     this.canSendNext = false,
@@ -546,6 +637,8 @@ class TimedSetInput extends StatefulWidget {
   final int targetSeconds;
   final bool enabled;
   final DateTime Function() now;
+  final DateTime? startedAt;
+  final Future<bool> Function() onStart;
   final Future<bool> Function(int actualDurationSeconds) onComplete;
   final Future<void> Function(int actualDurationSeconds, bool wholeExercise)
   onSkip;
@@ -558,38 +651,34 @@ class TimedSetInput extends StatefulWidget {
 
 class _TimedSetInputState extends State<TimedSetInput> {
   Timer? ticker;
-  DateTime? startedAt;
   bool completing = false;
 
-  bool get durationOnly => widget.exerciseType == ExerciseType.durationOnly;
-  int get elapsed => startedAt == null
+  int get elapsed => widget.startedAt == null
       ? 0
-      : widget.now().difference(startedAt!).inSeconds.clamp(0, 86400);
-  int get displaySeconds => durationOnly
-      ? elapsed
-      : (widget.targetSeconds - elapsed).clamp(0, widget.targetSeconds);
+      : widget.now().difference(widget.startedAt!).inSeconds.clamp(0, 86400);
 
   @override
   void initState() {
     super.initState();
-    if (durationOnly) _start();
+    if (widget.startedAt != null) _startTicker();
   }
 
-  void _start() {
-    if (startedAt != null) return;
-    startedAt = widget.now();
+  @override
+  void didUpdateWidget(covariant TimedSetInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.startedAt == null && widget.startedAt != null) {
+      _startTicker();
+    }
+  }
+
+  void _startTicker() {
+    ticker?.cancel();
     ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
     if (mounted) setState(() {});
   }
 
   void _tick() {
     if (!mounted) return;
-    if (!durationOnly && elapsed >= widget.targetSeconds && !completing) {
-      HapticFeedback.heavyImpact();
-      SystemSound.play(SystemSoundType.alert);
-      _finish(widget.targetSeconds);
-      return;
-    }
     setState(() {});
   }
 
@@ -600,7 +689,7 @@ class _TimedSetInputState extends State<TimedSetInput> {
     final success = await widget.onComplete(seconds);
     if (!success && mounted) {
       setState(() => completing = false);
-      if (startedAt != null) {
+      if (widget.startedAt != null) {
         ticker = Timer.periodic(
           const Duration(milliseconds: 200),
           (_) => _tick(),
@@ -609,8 +698,7 @@ class _TimedSetInputState extends State<TimedSetInput> {
     }
   }
 
-  int get measuredSeconds =>
-      durationOnly ? elapsed : elapsed.clamp(0, widget.targetSeconds);
+  int get measuredSeconds => elapsed;
 
   @override
   void dispose() {
@@ -626,14 +714,10 @@ class _TimedSetInputState extends State<TimedSetInput> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Eyebrow(
-                durationOnly
-                    ? context.l10n.elapsedTime
-                    : context.l10n.timeRemaining,
-              ),
+              Eyebrow(context.l10n.elapsedTime),
               const SizedBox(height: 18),
               Text(
-                context.numbers.clock(displaySeconds),
+                context.numbers.clock(elapsed),
                 key: const Key('exercise-timer'),
                 style: const TextStyle(
                   fontSize: 76,
@@ -657,26 +741,19 @@ class _TimedSetInputState extends State<TimedSetInput> {
         key: const Key('timed-primary-action'),
         onPressed: !widget.enabled || completing
             ? null
-            : durationOnly
-            ? () {
-                HapticFeedback.lightImpact();
-                _finish(measuredSeconds);
-              }
-            : startedAt == null
-            ? () {
+            : widget.startedAt == null
+            ? () async {
                 HapticFeedback.selectionClick();
-                _start();
+                await widget.onStart();
               }
             : () {
                 HapticFeedback.lightImpact();
                 _finish(measuredSeconds);
               },
         child: Text(
-          durationOnly
-              ? context.l10n.completeTimedExercise
-              : startedAt == null
+          widget.startedAt == null
               ? context.l10n.startTimer
-              : context.l10n.done,
+              : context.l10n.completeTimedExercise,
         ),
       ),
       const SizedBox(height: 12),
@@ -693,7 +770,7 @@ class _TimedSetInputState extends State<TimedSetInput> {
           const SizedBox(width: 12),
           Expanded(
             child: _SendNextButton(
-              visible: widget.canSendNext,
+              available: widget.canSendNext,
               enabled: widget.enabled && !completing,
               onPressed: widget.onSendNext,
             ),
@@ -702,7 +779,9 @@ class _TimedSetInputState extends State<TimedSetInput> {
       ),
       const SizedBox(height: 4),
       Text(
-        context.l10n.skipHintSet,
+        widget.canSendNext
+            ? context.l10n.skipHintSet
+            : context.l10n.postponeUnavailableLast,
         style: const TextStyle(fontSize: 11, color: subdued),
       ),
     ],
@@ -819,7 +898,7 @@ class _SetInputState extends State<SetInput> {
           const SizedBox(width: 12),
           Expanded(
             child: _SendNextButton(
-              visible: widget.canSendNext,
+              available: widget.canSendNext,
               enabled: widget.enabled,
               onPressed: widget.onSendNext,
             ),
@@ -828,7 +907,9 @@ class _SetInputState extends State<SetInput> {
       ),
       const SizedBox(height: 4),
       Text(
-        widget.isDropStage
+        !widget.canSendNext
+            ? context.l10n.postponeUnavailableLast
+            : widget.isDropStage
             ? context.l10n.skipHintStage
             : context.l10n.skipHintSet,
         style: const TextStyle(fontSize: 11, color: subdued),
@@ -839,29 +920,23 @@ class _SetInputState extends State<SetInput> {
 
 class _SendNextButton extends StatelessWidget {
   const _SendNextButton({
-    required this.visible,
+    required this.available,
     required this.enabled,
     required this.onPressed,
   });
 
-  final bool visible;
+  final bool available;
   final bool enabled;
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    ignoring: !visible,
-    child: Opacity(
-      opacity: visible ? 1 : 0,
-      child: SizedBox(
-        height: 48,
-        child: OutlinedButton.icon(
-          key: const Key('send-it-next'),
-          onPressed: enabled ? onPressed : null,
-          icon: const Icon(Icons.swap_horiz_rounded),
-          label: Text(context.l10n.sendItNext),
-        ),
-      ),
+  Widget build(BuildContext context) => SizedBox(
+    height: 48,
+    child: OutlinedButton.icon(
+      key: const Key('send-it-next'),
+      onPressed: enabled && available ? onPressed : null,
+      icon: const Icon(Icons.swap_vert_rounded),
+      label: Text(context.l10n.sendItNext),
     ),
   );
 }

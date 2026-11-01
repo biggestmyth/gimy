@@ -37,9 +37,11 @@ void main() {
       await tester.pumpAndSettle();
       for (var workout = 0; workout < 2; workout++) {
         await tester.enterText(
-          input('Workout name'),
+          find.byKey(const Key('workout-name-popup-field')),
           workout == 0 ? 'Leg day' : 'Chest day',
         );
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
         for (var move = 0; move < 2; move++) {
           await tester.tap(find.text('Add exercise'));
           await tester.pumpAndSettle();

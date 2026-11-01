@@ -156,7 +156,7 @@ void main() {
     expect(restarted.state.draft!.readyToFinish, true);
   });
 
-  group('send it next', () {
+  group('go to next exercise', () {
     Workout threeExerciseWorkout({bool grouped = false}) => Workout(
       id: 'w',
       name: 'Workout',
@@ -187,7 +187,7 @@ void main() {
       ],
     );
 
-    test('pure reorder preserves completed sets and supports repeats', () {
+    test('skips remaining normal sets and preserves completed values', () {
       final program = threeExerciseWorkout();
       var session = beginSession(
         program,
@@ -204,51 +204,54 @@ void main() {
         now: DateTime(2026, 10, 22),
       );
 
-      session = deferCurrentExercise(session);
-      expect(session.exercises.map((log) => log.exercise.id), ['b', 'a', 'c']);
-      expect(session.current.exercise.id, 'b');
-      expect(session.exercises[1].sets.single.weight, 42.5);
-
-      session = deferCurrentExercise(session);
+      session = skipCurrentExerciseBlock(
+        session,
+        now: DateTime(2026, 10, 22, 0, 1),
+      );
       expect(session.exercises.map((log) => log.exercise.id), ['a', 'b', 'c']);
-      expect(session.current.exercise.id, 'a');
-      expect(session.setNumber, 2);
+      expect(session.current.exercise.id, 'b');
+      expect(session.exercises.first.sets.first.weight, 42.5);
+      expect(session.exercises.first.sets.last.skipped, true);
       expect(program.exercises.map((exercise) => exercise.id), ['a', 'b', 'c']);
     });
 
-    test('moves the whole current superset and disables at the end', () {
+    test('skips the whole current superset without reordering', () {
       final session = beginSession(
         threeExerciseWorkout(grouped: true),
         followsRotation: false,
         now: DateTime(2026, 10, 22),
       );
 
-      final moved = deferCurrentExercise(session);
-      expect(moved.exercises.map((log) => log.exercise.id), ['c', 'a', 'b']);
-      expect(moved.current.exercise.id, 'c');
-      expect(canDeferCurrentExercise(moved), true);
-
-      final last = moved.copyWith(exerciseIndex: 2);
-      expect(canDeferCurrentExercise(last), false);
-      expect(identical(deferCurrentExercise(last), last), true);
+      final skipped = skipCurrentExerciseBlock(
+        session,
+        now: DateTime(2026, 10, 22, 0, 1),
+      );
+      expect(skipped.exercises.map((log) => log.exercise.id), ['a', 'b', 'c']);
+      expect(skipped.current.exercise.id, 'c');
+      expect(skipped.exercises.take(2).every((log) => log.skipped), true);
     });
 
-    test('controller only changes the active session snapshot', () async {
-      final program = threeExerciseWorkout();
-      final repo = MemoryRepository(LocalState(workouts: [program]));
-      final controller = GimyController(repo);
-      await controller.load();
-      await controller.start(program, followsRotation: true);
+    test(
+      'controller defers draft block but does not mutate the plan',
+      () async {
+        final program = threeExerciseWorkout();
+        final repo = MemoryRepository(LocalState(workouts: [program]));
+        final controller = GimyController(repo);
+        await controller.load();
+        await controller.start(program, followsRotation: true);
 
-      expect(await controller.sendItNext(), true);
-      expect(controller.state.draft!.current.exercise.id, 'b');
-      expect(controller.state.workouts.single.exercises.map((e) => e.id), [
-        'a',
-        'b',
-        'c',
-      ]);
-      expect(controller.state.settings.nextWorkoutIndex, 0);
-    });
+        expect(await controller.goToNextExercise(), true);
+        expect(controller.state.draft!.current.exercise.id, 'b');
+        expect(controller.state.draft!.exercises[1].exercise.id, 'a');
+        expect(controller.state.draft!.exercises[1].deferred, true);
+        expect(controller.state.workouts.single.exercises.map((e) => e.id), [
+          'a',
+          'b',
+          'c',
+        ]);
+        expect(controller.state.settings.nextWorkoutIndex, 0);
+      },
+    );
   });
 
   group('rest preview', () {

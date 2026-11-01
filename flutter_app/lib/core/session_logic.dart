@@ -10,6 +10,8 @@ class RestPreview {
     this.totalSets,
     this.supersetNumber,
     this.superSetName,
+    this.exerciseType,
+    this.targetDurationSeconds,
   });
 
   final RestPreviewType type;
@@ -18,6 +20,8 @@ class RestPreview {
   final int? totalSets;
   final int? supersetNumber;
   final String? superSetName;
+  final ExerciseType? exerciseType;
+  final int? targetDurationSeconds;
 }
 
 WorkoutSession beginSession(
@@ -36,6 +40,21 @@ WorkoutSession beginSession(
     followsRotation: followsRotation,
     exercises: workout.exercises.map((e) => ExerciseLog(exercise: e)).toList(),
   );
+}
+
+WorkoutSession startTimedUnit(WorkoutSession session, DateTime now) {
+  if (session.readyToFinish ||
+      session.current.exercise.exerciseType == ExerciseType.standard) {
+    throw StateError('No timed unit is available.');
+  }
+  if (session.timedStartedAt != null) return session;
+  return session.copyWith(timedStartedAt: now, clearRest: true);
+}
+
+int timedElapsedSeconds(WorkoutSession session, DateTime now) {
+  final startedAt = session.timedStartedAt;
+  if (startedAt == null) return 0;
+  return now.difference(startedAt).inSeconds.clamp(0, 86400);
 }
 
 // A single schedule covers normal sets, superset rounds and nested drop stages.
@@ -93,36 +112,6 @@ Iterable<({int exercise, int set, int stage})> _schedule(
   return (start: start, end: end);
 }
 
-/// Whether the current exercise (or its whole superset) has a following block.
-bool canDeferCurrentExercise(WorkoutSession session) {
-  if (session.readyToFinish || session.finishedAt != null) return false;
-  return _exerciseBlock(session.exercises, session.exerciseIndex).end <
-      session.exercises.length;
-}
-
-/// Moves the current exercise block behind the block that follows it.
-///
-/// This only changes the live session snapshot. Completed sets move with their
-/// exercise and the schedule cursor is derived again from those logs.
-WorkoutSession deferCurrentExercise(WorkoutSession session) {
-  if (!canDeferCurrentExercise(session)) return session;
-  final exercises = session.exercises;
-  final current = _exerciseBlock(exercises, session.exerciseIndex);
-  final next = _exerciseBlock(exercises, current.end);
-  final reordered = <ExerciseLog>[
-    ...exercises.take(current.start),
-    ...exercises.getRange(current.end, next.end),
-    ...exercises.getRange(current.start, current.end),
-    ...exercises.skip(next.end),
-  ];
-  final action = _nextAction(reordered);
-  return session.copyWith(
-    exercises: List.unmodifiable(reordered),
-    exerciseIndex: action?.exercise ?? reordered.length,
-    clearRest: true,
-  );
-}
-
 /// Describes the work that follows an active rest period.
 RestPreview restPreview(WorkoutSession session) {
   if (session.readyToFinish || session.finishedAt != null) {
@@ -135,6 +124,8 @@ RestPreview restPreview(WorkoutSession session) {
       exerciseName: current.exercise.name,
       supersetNumber: session.supersetNumber,
       superSetName: current.exercise.superSetName,
+      exerciseType: current.exercise.exerciseType,
+      targetDurationSeconds: current.exercise.defaultDurationSeconds,
     );
   }
 
@@ -157,11 +148,15 @@ RestPreview restPreview(WorkoutSession session) {
       exerciseName: current.exercise.name,
       setNumber: session.setNumber,
       totalSets: current.exercise.sets,
+      exerciseType: current.exercise.exerciseType,
+      targetDurationSeconds: current.exercise.defaultDurationSeconds,
     );
   }
   return RestPreview(
     type: RestPreviewType.nextExercise,
     exerciseName: current.exercise.name,
+    exerciseType: current.exercise.exerciseType,
+    targetDurationSeconds: current.exercise.defaultDurationSeconds,
   );
 }
 
@@ -244,6 +239,7 @@ WorkoutSession recordStage(
   exercises[session.exerciseIndex] = ExerciseLog(
     exercise: current.exercise,
     skipped: current.skipped || skipExercise,
+    deferred: current.deferred,
     sets: List.unmodifiable(logs),
   );
   final next = _nextAction(exercises);
@@ -270,6 +266,8 @@ WorkoutSession recordStage(
     restUntil: shouldRest
         ? now.add(Duration(seconds: settings.restSeconds))
         : null,
+    restId: shouldRest ? newId() : null,
+    clearTimedStart: true,
     finishedAt: last ? now : null,
   );
 }
@@ -346,6 +344,7 @@ WorkoutSession recordTimedSet(
   exercises[session.exerciseIndex] = ExerciseLog(
     exercise: current.exercise,
     skipped: current.skipped || skipExercise,
+    deferred: current.deferred,
     sets: List.unmodifiable(logs),
   );
   final next = _nextAction(exercises);
@@ -365,7 +364,152 @@ WorkoutSession recordTimedSet(
     restUntil: shouldRest
         ? now.add(Duration(seconds: settings.restSeconds))
         : null,
+    restId: shouldRest ? newId() : null,
+    clearTimedStart: true,
     finishedAt: last ? now : null,
+  );
+}
+
+bool canGoToNextExercise(WorkoutSession session) {
+  if (session.readyToFinish || session.finishedAt != null) return false;
+  final block = _exerciseBlock(session.exercises, session.exerciseIndex);
+  if (block.end >= session.exercises.length) return false;
+  final nextBlock = _exerciseBlock(session.exercises, block.end);
+  return _schedule(session.exercises).any(
+    (action) =>
+        action.exercise >= nextBlock.start && action.exercise < nextBlock.end,
+  );
+}
+
+/// Swaps the current exercise (or contiguous Superset block) with the directly
+/// following queue block. Existing results remain intact and the following
+/// block becomes active immediately.
+WorkoutSession deferCurrentExerciseBlock(WorkoutSession session) {
+  if (!canGoToNextExercise(session)) return session;
+  final block = _exerciseBlock(session.exercises, session.exerciseIndex);
+  final nextBlock = _exerciseBlock(session.exercises, block.end);
+  final deferred = [
+    for (var index = block.start; index < block.end; index++)
+      ExerciseLog(
+        exercise: session.exercises[index].exercise,
+        skipped: session.exercises[index].skipped,
+        deferred: true,
+        sets: session.exercises[index].sets,
+      ),
+  ];
+  final reordered = [
+    ...session.exercises.take(block.start),
+    ...session.exercises.sublist(nextBlock.start, nextBlock.end),
+    ...deferred,
+    ...session.exercises.skip(nextBlock.end),
+  ];
+  final next = _nextAction(reordered);
+  return session.copyWith(
+    exercises: List.unmodifiable(reordered),
+    exerciseIndex: next?.exercise ?? reordered.length,
+    clearRest: true,
+    clearTimedStart: true,
+  );
+}
+
+/// Skips every unfinished unit in the current exercise or Superset block.
+/// Existing results remain byte-for-byte equivalent at the domain level.
+WorkoutSession skipCurrentExerciseBlock(
+  WorkoutSession session, {
+  required DateTime now,
+  int runningTimedSeconds = 0,
+}) {
+  if (!canGoToNextExercise(session)) return session;
+  final block = _exerciseBlock(session.exercises, session.exerciseIndex);
+  final exercises = [...session.exercises];
+  for (var index = block.start; index < block.end; index++) {
+    final log = exercises[index];
+    final sets = [...log.sets];
+    for (var setNumber = 1; setNumber <= log.exercise.sets; setNumber++) {
+      final existingIndex = sets.indexWhere((set) => set.number == setNumber);
+      if (existingIndex >= 0) {
+        final existing = sets[existingIndex];
+        final expectedStages = log.exercise.stageCountForSet(setNumber);
+        if (existing.effectiveStages.length >= expectedStages) continue;
+        final stages = [...existing.effectiveStages];
+        for (var stage = stages.length + 1; stage <= expectedStages; stage++) {
+          final template = log.exercise.templateFor(setNumber, stage);
+          stages.add(
+            StageLog(
+              number: stage,
+              weight: template.weight,
+              reps: template.reps,
+              skipped: true,
+              completedAt: now,
+            ),
+          );
+        }
+        sets[existingIndex] = SetLog(
+          number: existing.number,
+          weight: stages.first.weight,
+          reps: stages.first.reps,
+          skipped: stages.every((stage) => stage.skipped),
+          completedAt: existing.completedAt,
+          stages: stages,
+          targetDurationSeconds: existing.targetDurationSeconds,
+          actualDurationSeconds: existing.actualDurationSeconds,
+        );
+        continue;
+      }
+      if (log.exercise.exerciseType != ExerciseType.standard) {
+        sets.add(
+          SetLog(
+            number: setNumber,
+            weight: 0,
+            reps: 1,
+            skipped: true,
+            completedAt: now,
+            targetDurationSeconds: log.exercise.defaultDurationSeconds,
+            actualDurationSeconds:
+                index == session.exerciseIndex && setNumber == session.setNumber
+                ? runningTimedSeconds.clamp(0, 86400)
+                : 0,
+          ),
+        );
+        continue;
+      }
+      final stageCount = log.exercise.stageCountForSet(setNumber);
+      final stages = List.generate(stageCount, (stageIndex) {
+        final template = log.exercise.templateFor(setNumber, stageIndex + 1);
+        return StageLog(
+          number: stageIndex + 1,
+          weight: template.weight,
+          reps: template.reps,
+          skipped: true,
+          completedAt: now,
+        );
+      });
+      sets.add(
+        SetLog(
+          number: setNumber,
+          weight: stages.first.weight,
+          reps: stages.first.reps,
+          skipped: true,
+          completedAt: now,
+          stages: stageCount == 1 ? const [] : stages,
+        ),
+      );
+    }
+    sets.sort((a, b) => a.number.compareTo(b.number));
+    exercises[index] = ExerciseLog(
+      exercise: log.exercise,
+      skipped: sets.every((set) => set.skipped),
+      deferred: log.deferred,
+      sets: List.unmodifiable(sets),
+    );
+  }
+  final next = _nextAction(exercises);
+  return session.copyWith(
+    exercises: List.unmodifiable(exercises),
+    exerciseIndex: next?.exercise ?? exercises.length,
+    clearRest: true,
+    clearTimedStart: true,
+    finishedAt: next == null ? now : null,
   );
 }
 

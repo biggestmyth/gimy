@@ -113,7 +113,7 @@ class ProgramExercise {
                 (weight * 2 - (weight * 2).round()).abs() < .001
           : defaultDurationSeconds != null &&
                 defaultDurationSeconds! >= 1 &&
-                defaultDurationSeconds! <= 3599) &&
+                defaultDurationSeconds! <= 86400) &&
       (exerciseType == ExerciseType.standard ||
           (!dropSetEnabled && !pyramidEnabled && setTemplates.isEmpty)) &&
       dropCount >= 0 &&
@@ -235,24 +235,10 @@ class Workout {
   );
 }
 
-/// Dissolves groups that no longer contain enough members to be a super set.
+/// Keeps Superset metadata stable, including explicitly supported one-member groups.
 List<ProgramExercise> normalizeSuperSetMembership(
   Iterable<ProgramExercise> source,
-) {
-  final exercises = source.toList();
-  final counts = <String, int>{};
-  for (final exercise in exercises) {
-    final group = exercise.superSetId;
-    if (group != null) counts[group] = (counts[group] ?? 0) + 1;
-  }
-  return List.unmodifiable([
-    for (final exercise in exercises)
-      if (exercise.superSetId != null && counts[exercise.superSetId] == 1)
-        exercise.copyWith(clearSuperset: true)
-      else
-        exercise,
-  ]);
-}
+) => List.unmodifiable(source);
 
 class AppSettings {
   const AppSettings({
@@ -395,14 +381,17 @@ class ExerciseLog {
   const ExerciseLog({
     required this.exercise,
     this.skipped = false,
+    this.deferred = false,
     this.sets = const [],
   });
   final ProgramExercise exercise;
   final bool skipped;
+  final bool deferred;
   final List<SetLog> sets;
   Map<String, dynamic> toJson() => {
     'exercise': exercise.toJson(),
     'skipped': skipped,
+    'deferred': deferred,
     'sets': sets.map((s) => s.toJson()).toList(),
   };
   factory ExerciseLog.fromJson(Map<String, dynamic> j) => ExerciseLog(
@@ -410,6 +399,7 @@ class ExerciseLog {
       Map<String, dynamic>.from(j['exercise'] as Map),
     ),
     skipped: j['skipped'] as bool,
+    deferred: j['deferred'] as bool? ?? false,
     sets: (j['sets'] as List)
         .map((s) => SetLog.fromJson(Map<String, dynamic>.from(s as Map)))
         .toList(),
@@ -426,6 +416,8 @@ class WorkoutSession {
     required this.exercises,
     this.exerciseIndex = 0,
     this.restUntil,
+    this.restId,
+    this.timedStartedAt,
     this.finishedAt,
   });
   final String id;
@@ -436,6 +428,8 @@ class WorkoutSession {
   final List<ExerciseLog> exercises;
   final int exerciseIndex;
   final DateTime? restUntil;
+  final String? restId;
+  final DateTime? timedStartedAt;
   final DateTime? finishedAt;
   bool get readyToFinish => exerciseIndex >= exercises.length;
   ExerciseLog get current => exercises[exerciseIndex];
@@ -502,9 +496,32 @@ class WorkoutSession {
       current.sets.where((s) => !s.skipped).lastOrNull;
   bool get _usesTemplates =>
       current.exercise.pyramidEnabled || current.exercise.dropSetEnabled;
-  double get initialWeight => !_usesTemplates && _previousActual != null
-      ? _previousActual!.weight
-      : current.exercise.templateFor(setNumber, stageNumber).weight;
+  double get initialWeight {
+    final template = current.exercise.templateFor(setNumber, stageNumber);
+    if (!_usesTemplates && _previousActual != null) {
+      return _previousActual!.weight;
+    }
+    if (!current.exercise.pyramidEnabled || setNumber <= 1) {
+      return template.weight;
+    }
+    final previousSet = current.sets
+        .where((set) => set.number == setNumber - 1 && !set.skipped)
+        .firstOrNull;
+    if (previousSet == null) return template.weight;
+    final previousStages = previousSet.effectiveStages;
+    final previousActual =
+        previousStages[(stageNumber - 1).clamp(0, previousStages.length - 1)];
+    final previousTemplate = current.exercise.templateFor(
+      setNumber - 1,
+      stageNumber,
+    );
+    // Preserve the programmed pyramid delta while letting every actual entry
+    // become the base for the next set.
+    return (previousActual.weight + template.weight - previousTemplate.weight)
+        .clamp(0, 500)
+        .toDouble();
+  }
+
   int get initialReps => !_usesTemplates && _previousActual != null
       ? _previousActual!.reps
       : current.exercise.templateFor(setNumber, stageNumber).reps;
@@ -532,6 +549,9 @@ class WorkoutSession {
     int? exerciseIndex,
     DateTime? restUntil,
     bool clearRest = false,
+    String? restId,
+    DateTime? timedStartedAt,
+    bool clearTimedStart = false,
     DateTime? finishedAt,
   }) => WorkoutSession(
     id: id,
@@ -542,6 +562,10 @@ class WorkoutSession {
     exercises: exercises ?? this.exercises,
     exerciseIndex: exerciseIndex ?? this.exerciseIndex,
     restUntil: clearRest ? null : restUntil ?? this.restUntil,
+    restId: clearRest ? null : restId ?? this.restId,
+    timedStartedAt: clearTimedStart
+        ? null
+        : timedStartedAt ?? this.timedStartedAt,
     finishedAt: finishedAt ?? this.finishedAt,
   );
   Map<String, dynamic> toJson() => {
@@ -553,6 +577,8 @@ class WorkoutSession {
     'exercises': exercises.map((e) => e.toJson()).toList(),
     'exerciseIndex': exerciseIndex,
     'restUntil': restUntil?.toIso8601String(),
+    'restId': restId,
+    'timedStartedAt': timedStartedAt?.toIso8601String(),
     'finishedAt': finishedAt?.toIso8601String(),
   };
   factory WorkoutSession.fromJson(Map<String, dynamic> j) => WorkoutSession(
@@ -568,6 +594,10 @@ class WorkoutSession {
     restUntil: j['restUntil'] == null
         ? null
         : DateTime.parse(j['restUntil'] as String),
+    restId: j['restId'] as String?,
+    timedStartedAt: j['timedStartedAt'] == null
+        ? null
+        : DateTime.parse(j['timedStartedAt'] as String),
     finishedAt: j['finishedAt'] == null
         ? null
         : DateTime.parse(j['finishedAt'] as String),
