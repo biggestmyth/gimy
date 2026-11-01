@@ -847,7 +847,8 @@ flutter_app/
 
 ## ۱۷. نکات عملیاتی و بازیابی
 
-- baseline امن پروژه با tag `safe-stable-v2.2.0` نگهداری شده است.
+- baseline امن و پیش‌فرض فعلی با tag تغییرناپذیر `safe-stable-v2.7.3` نگهداری
+  می‌شود؛ `safe-stable-v2.2.0` fallback تاریخی باقی مانده است.
 - نصب update با `adb install -r` فقط در صورت سازگاری signature و versionCode داده را حفظ می‌کند.
 - downgrade معمولاً نیازمند uninstall است و uninstall داده محلی را حذف می‌کند؛ قبل از آن Export بگیرید.
 - Release عمومی باید با keystore واقعی امضا شود؛ fallback debug key فقط برای build محلی است.

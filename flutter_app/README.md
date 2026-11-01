@@ -1,8 +1,9 @@
 # Gimy 2.7.3 — فرم منظم، انتقال CSV و اعتبارسنجی دسترس‌پذیر
 
-این سند مرجع نسخه `2.7.3+21` اپلیکیشن **Gimy** است. توسعه روی baseline پایدار
-`2.2.0+13` انجام شده و tagهای `v2.2.0` و `safe-stable-v2.2.0` همچنان بدون تغییر
-برای بازیابی نسخه امن نگهداری می‌شوند.
+این سند مرجع نسخه `2.7.3+21` اپلیکیشن **Gimy** است. همین نسخه baseline امن و
+پیش‌فرض فعلی است و با tagهای تغییرناپذیر `v2.7.3` و
+`safe-stable-v2.7.3` نگهداری می‌شود. tag قدیمی `safe-stable-v2.2.0` نیز
+به‌عنوان fallback تاریخی بدون تغییر باقی مانده است.
 
 Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی است که کاملاً آفلاین کار
 می‌کند. کاربر برنامه تمرینی خودش را وارد می‌کند، تمرین‌ها را به ترتیب انجام
@@ -28,8 +29,9 @@ Gimy یک اپلیکیشن Android برای ثبت تمرین بدنسازی ا�
 | ذخیره‌سازی | SQLite محلی، schema version 9 + Export/Import CSV و ورودی JSON قدیمی |
 | نیاز به اینترنت در release | ندارد |
 | حساب کاربری و backend | ندارد |
-| baseline پایدار | `912e17d822226ca0bea32b01b62b7202d3d5d083` |
-| tag بازیابی امن | `safe-stable-v2.2.0` |
+| baseline پایدار فعلی | `8ae2020aede495fcbc2fc34641e4140b0349112b` |
+| tag بازیابی امن فعلی | `safe-stable-v2.7.3` |
+| fallback تاریخی | `safe-stable-v2.2.0` |
 
 ## قابلیت‌های اصلی
 
@@ -513,32 +515,32 @@ Android نصب نسخه‌ای با versionCode پایین‌تر را برای 
 Downgrade معمولاً باید اپ فعلی Uninstall شود؛ این کار داده‌های داخلی Gimy را پاک
 می‌کند.
 
-APK تأییدشده نسخه Safe:
+APK تأییدشده نسخه Safe فعلی:
 
 ```text
-/home/mo_hasanzadeh/code/gym-codex-safe-backups/v2.2.0/Gimy-v2.2.0+13-universal.apk
+/home/mo_hasanzadeh/code/gym-codex-safe-backups/v2.7.3/Gimy-v2.7.3+21-universal.apk
 ```
 
 SHA-256:
 
 ```text
-702fde9a86b1922562df633203ffe6a47cdd14d5de11cb9af530ec0fb2422737
+6a1f95babcb2653482709a9ae3af8a925f4d47101903f4e87d00db3e424ab296
 ```
 
 ## نسخه Safe و روش Recovery
 
-tag امن همیشه باید به این commit اشاره کند:
+tag امن فعلی همیشه باید به این commit اشاره کند:
 
 ```text
-safe-stable-v2.2.0
-912e17d822226ca0bea32b01b62b7202d3d5d083
+safe-stable-v2.7.3
+8ae2020aede495fcbc2fc34641e4140b0349112b
 ```
 
 قبل از هر reset، تغییرات کاری جدید را commit یا backup کنید. سپس برای برگشت
 دقیق به baseline:
 
 ```bash
-git reset --hard safe-stable-v2.2.0
+git reset --hard safe-stable-v2.7.3
 flutter clean
 flutter pub get
 flutter analyze
@@ -548,22 +550,22 @@ flutter test
 یک Git bundle مستقل با تاریخچه کامل نیز در این مسیر نگهداری می‌شود:
 
 ```text
-/home/mo_hasanzadeh/code/gym-codex-safe-backups/v2.2.0/gimy-safe-stable-v2.2.0.bundle
+/home/mo_hasanzadeh/code/gym-codex-safe-backups/v2.7.3/gimy-safe-stable-v2.7.3.bundle
 ```
 
 اعتبارسنجی bundle:
 
 ```bash
 git bundle verify \
-  /home/mo_hasanzadeh/code/gym-codex-safe-backups/v2.2.0/gimy-safe-stable-v2.2.0.bundle
+  /home/mo_hasanzadeh/code/gym-codex-safe-backups/v2.7.3/gimy-safe-stable-v2.7.3.bundle
 ```
 
 بازیابی در یک پوشه جدید:
 
 ```bash
 git clone \
-  --branch safe-stable-v2.2.0 \
-  /home/mo_hasanzadeh/code/gym-codex-safe-backups/v2.2.0/gimy-safe-stable-v2.2.0.bundle \
+  --branch safe-stable-v2.7.3 \
+  /home/mo_hasanzadeh/code/gym-codex-safe-backups/v2.7.3/gimy-safe-stable-v2.7.3.bundle \
   gym-codex-recovered
 ```
 
@@ -585,11 +587,11 @@ git clone \
 برای تأیید اینکه سورس همان baseline پایدار است:
 
 ```bash
-git rev-parse safe-stable-v2.2.0^{}
-# expected: 912e17d822226ca0bea32b01b62b7202d3d5d083
+git rev-parse safe-stable-v2.7.3^{}
+# expected: 8ae2020aede495fcbc2fc34641e4140b0349112b
 
 grep '^version:' pubspec.yaml
-# در checkout امن expected: version: 2.2.0+13
+# در checkout امن expected: version: 2.7.3+21
 
 flutter analyze
 flutter test
@@ -599,13 +601,13 @@ flutter test
 
 ```bash
 adb shell dumpsys package com.gimy.app | grep -E 'versionCode|versionName'
-# expected: versionCode=13
-# expected: versionName=2.2.0
+# expected: versionCode=21
+# expected: versionName=2.7.3
 ```
 
 ---
 
-- **وضعیت این نسخه:** توسعه ۲٫۷٫۳ روی Stable / Safe baseline ۲٫۲
+- **وضعیت این نسخه:** نسخه ۲٫۷٫۳، Stable / Safe و baseline پیش‌فرض فعلی
 - **سازندگان درج‌شده در اپ:** A.H and M.S
 - **مدل داده:** Local-first, offline-only
 - **هدف:** ثبت ساده، قابل‌اعتماد و قابل‌بازیابی تمرین روی Android
