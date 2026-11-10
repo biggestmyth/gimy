@@ -10,6 +10,15 @@ The product direction from the offline personal logger through shared
 infrastructure, gym CRM, coach tooling and community is documented in
 [PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md).
 
+Execution and product-planning artifacts:
+
+- [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) — architecture, workstreams,
+  release gates, the next six sprints and the MP-01 implementation backlog.
+- [BUSINESS_PLAN.md](BUSINESS_PLAN.md) — evidence-aware lean canvas, revenue
+  hypotheses, market-sizing formulas, pilot and go-to-market plan.
+- [PRODUCT_STORYBOARD.md](PRODUCT_STORYBOARD.md) — persona narratives, complete
+  user story maps, release slices and the product/service blueprint.
+
 The maintained app is in **`flutter_app/`**. See [its README](flutter_app/README.md) for setup, architecture, persistence, tests and Android builds.
 
 The maintained release is `2.7.3+21`. Its universal APK is intentionally kept
