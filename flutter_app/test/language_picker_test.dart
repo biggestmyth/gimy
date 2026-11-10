@@ -10,7 +10,7 @@ void main() {
   testWidgets('first launch requires one language choice and applies it now', (
     tester,
   ) async {
-    final repository = MemoryRepository(const LocalState(), false, true);
+    final repository = MemoryRepository(LocalState(), false, true);
     var controller = GimyController(repository);
     await controller.load();
 

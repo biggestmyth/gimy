@@ -22,7 +22,7 @@ void main() {
     expect(data.settings.hasChosenLanguage, false);
     expect(data.settings.languageCode, 'en');
     expect(data.settings.hasRequestedNotificationPermission, false);
-    expect(await (await repo.database).getVersion(), 9);
+    expect(await (await repo.database).getVersion(), 10);
     await repo.close();
     temp.deleteSync(recursive: true);
   });
@@ -120,7 +120,7 @@ void main() {
     temp.deleteSync(recursive: true);
   });
 
-  for (final version in [1, 2, 3, 4, 5, 6, 7]) {
+  for (final version in [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     test(
       'real schema v$version migration preserves old program/history/active draft/settings',
       () async {
@@ -193,6 +193,19 @@ void main() {
               if (version >= 7) {
                 await db.execute(
                   'ALTER TABLE settings ADD COLUMN has_requested_notification_permission INTEGER NOT NULL DEFAULT 0',
+                );
+              }
+              if (version >= 8) {
+                await db.execute(
+                  'ALTER TABLE exercise ADD COLUMN super_set_id TEXT',
+                );
+                await db.execute(
+                  'ALTER TABLE exercise ADD COLUMN super_set_name TEXT',
+                );
+              }
+              if (version >= 9) {
+                await db.execute(
+                  'ALTER TABLE session_exercise ADD COLUMN deferred INTEGER NOT NULL DEFAULT 0',
                 );
               }
             },
@@ -343,7 +356,12 @@ void main() {
         expect(data.settings.hasSeenHomeTour, false);
         expect(data.settings.hasSeenWorkoutTour, false);
         expect(data.settings.hasRequestedNotificationPermission, false);
-        expect(await (await repo.database).getVersion(), 9);
+        expect(data.programs.single.id, 'personal-program');
+        expect(data.programs.single.name, 'برنامه اصلی');
+        expect(data.activeProgramId, 'personal-program');
+        expect(data.history.single.programId, 'personal-program');
+        expect(data.history.single.programName, 'برنامه اصلی');
+        expect(await (await repo.database).getVersion(), 10);
         await repo.close();
         temp.deleteSync(recursive: true);
       },

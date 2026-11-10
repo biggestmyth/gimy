@@ -7,6 +7,14 @@ import 'models.dart';
 abstract class GimyRepository {
   Future<LocalState> load();
   Future<void> saveProgram(List<Workout> workouts, AppSettings settings);
+  Future<void> createProgram(TrainingProgram program);
+  Future<void> renameProgram(String programId, String name, DateTime updatedAt);
+  Future<void> activateProgram(String programId);
+  Future<void> setProgramArchived(
+    String programId,
+    DateTime? archivedAt,
+    DateTime updatedAt,
+  );
   Future<void> saveSettings(AppSettings settings);
   Future<void> saveDraft(WorkoutSession draft);
   Future<void> finish(WorkoutSession session, AppSettings settings);
@@ -29,12 +37,12 @@ class SqliteGimyRepository implements GimyRepository {
   get database async => _database ??= await factory.openDatabase(
     path ?? '${await getDatabasesPath()}/gimy_v1.db',
     options: OpenDatabaseOptions(
-      version: 9,
+      version: 10,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('CREATE TABLE local_user (id TEXT PRIMARY KEY)');
         await db.execute(
-          'CREATE TABLE program (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES local_user(id))',
+          'CREATE TABLE program (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES local_user(id), name TEXT NOT NULL, next_workout_index INTEGER NOT NULL DEFAULT 0 CHECK(next_workout_index >= 0), archived_at TEXT, source TEXT NOT NULL DEFAULT \'user\', revision INTEGER NOT NULL DEFAULT 1 CHECK(revision >= 1), created_at TEXT NOT NULL, updated_at TEXT NOT NULL)',
         );
         await db.execute(
           'CREATE TABLE workout (id TEXT PRIMARY KEY, program_id TEXT NOT NULL REFERENCES program(id), name TEXT NOT NULL, order_index INTEGER NOT NULL)',
@@ -43,13 +51,13 @@ class SqliteGimyRepository implements GimyRepository {
           'CREATE TABLE exercise (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL REFERENCES workout(id) ON DELETE CASCADE, name TEXT NOT NULL, order_index INTEGER NOT NULL, default_sets INTEGER NOT NULL CHECK(default_sets >= 1), default_reps INTEGER NOT NULL CHECK(default_reps >= 1), default_weight REAL NOT NULL CHECK(default_weight >= 0), exercise_type TEXT NOT NULL DEFAULT \'standard\', default_duration_seconds INTEGER, super_set_id TEXT, super_set_name TEXT, advanced_json TEXT NOT NULL DEFAULT \'{}\')',
         );
         await db.execute(
-          'CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), rest_enabled INTEGER NOT NULL, rest_seconds INTEGER NOT NULL, next_workout_index INTEGER NOT NULL, language_code TEXT NOT NULL DEFAULT \'en\', has_chosen_language INTEGER NOT NULL DEFAULT 0, seen_tips TEXT NOT NULL DEFAULT \'[]\', has_seen_home_tour INTEGER NOT NULL DEFAULT 0, has_seen_workout_tour INTEGER NOT NULL DEFAULT 0, has_requested_notification_permission INTEGER NOT NULL DEFAULT 0)',
+          'CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id = 1), rest_enabled INTEGER NOT NULL, rest_seconds INTEGER NOT NULL, next_workout_index INTEGER NOT NULL, active_program_id TEXT NOT NULL DEFAULT \'personal-program\', language_code TEXT NOT NULL DEFAULT \'en\', has_chosen_language INTEGER NOT NULL DEFAULT 0, seen_tips TEXT NOT NULL DEFAULT \'[]\', has_seen_home_tour INTEGER NOT NULL DEFAULT 0, has_seen_workout_tour INTEGER NOT NULL DEFAULT 0, has_requested_notification_permission INTEGER NOT NULL DEFAULT 0)',
         );
         await db.execute(
           'CREATE TABLE active_session (id INTEGER PRIMARY KEY CHECK(id = 1), snapshot TEXT NOT NULL)',
         );
         await db.execute(
-          'CREATE TABLE session (id TEXT PRIMARY KEY, workout_id TEXT NOT NULL, workout_name TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL, follows_rotation INTEGER NOT NULL)',
+          'CREATE TABLE session (id TEXT PRIMARY KEY, program_id TEXT NOT NULL, program_name TEXT NOT NULL, workout_id TEXT NOT NULL, workout_name TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT NOT NULL, follows_rotation INTEGER NOT NULL)',
         );
         await db.execute(
           'CREATE TABLE session_exercise (id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES session(id), exercise_id TEXT NOT NULL, name TEXT NOT NULL, order_index INTEGER NOT NULL, skipped INTEGER NOT NULL, deferred INTEGER NOT NULL DEFAULT 0, planned_sets INTEGER NOT NULL, default_reps INTEGER NOT NULL, default_weight REAL NOT NULL, snapshot_json TEXT NOT NULL DEFAULT \'{}\')',
@@ -58,9 +66,16 @@ class SqliteGimyRepository implements GimyRepository {
           'CREATE TABLE session_set (exercise_session_id TEXT NOT NULL REFERENCES session_exercise(id), set_number INTEGER NOT NULL, weight REAL NOT NULL, reps INTEGER NOT NULL, skipped INTEGER NOT NULL, completed_at TEXT NOT NULL, stages_json TEXT NOT NULL DEFAULT \'[]\', target_duration_seconds INTEGER, actual_duration_seconds INTEGER, PRIMARY KEY(exercise_session_id, set_number))',
         );
         await db.insert('local_user', {'id': 'local-user'});
+        final createdAt = DateTime.now().toUtc().toIso8601String();
         await db.insert('program', {
           'id': 'personal-program',
           'user_id': 'local-user',
+          'name': 'برنامه اصلی',
+          'next_workout_index': 0,
+          'source': ProgramSource.user.name,
+          'revision': 1,
+          'created_at': createdAt,
+          'updated_at': createdAt,
         });
         await _putSettings(db, const AppSettings());
       },
@@ -131,6 +146,38 @@ class SqliteGimyRepository implements GimyRepository {
             'ALTER TABLE session_exercise ADD COLUMN deferred INTEGER NOT NULL DEFAULT 0',
           );
         }
+        if (oldVersion < 10) {
+          await db.execute(
+            "ALTER TABLE program ADD COLUMN name TEXT NOT NULL DEFAULT 'برنامه اصلی'",
+          );
+          await db.execute(
+            'ALTER TABLE program ADD COLUMN next_workout_index INTEGER NOT NULL DEFAULT 0',
+          );
+          await db.execute('ALTER TABLE program ADD COLUMN archived_at TEXT');
+          await db.execute(
+            "ALTER TABLE program ADD COLUMN source TEXT NOT NULL DEFAULT 'user'",
+          );
+          await db.execute(
+            'ALTER TABLE program ADD COLUMN revision INTEGER NOT NULL DEFAULT 1',
+          );
+          await db.execute(
+            "ALTER TABLE program ADD COLUMN created_at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00.000Z'",
+          );
+          await db.execute(
+            "ALTER TABLE program ADD COLUMN updated_at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00.000Z'",
+          );
+          await db.execute(
+            "ALTER TABLE settings ADD COLUMN active_program_id TEXT NOT NULL DEFAULT 'personal-program'",
+          );
+          await db.execute('ALTER TABLE session ADD COLUMN program_id TEXT');
+          await db.execute('ALTER TABLE session ADD COLUMN program_name TEXT');
+          await db.execute(
+            'UPDATE program SET next_workout_index = COALESCE((SELECT next_workout_index FROM settings WHERE id = 1), 0) WHERE id = \'personal-program\'',
+          );
+          await db.execute(
+            "UPDATE session SET program_id = 'personal-program', program_name = 'برنامه اصلی' WHERE program_id IS NULL",
+          );
+        }
       },
     ),
   );
@@ -144,6 +191,7 @@ class SqliteGimyRepository implements GimyRepository {
       'rest_enabled': settings.restEnabled ? 1 : 0,
       'rest_seconds': settings.restSeconds,
       'next_workout_index': settings.nextWorkoutIndex,
+      'active_program_id': settings.activeProgramId,
       'language_code': settings.languageCode,
       'has_chosen_language': settings.hasChosenLanguage ? 1 : 0,
       'seen_tips': jsonEncode(settings.seenTips.toList()),
@@ -154,10 +202,16 @@ class SqliteGimyRepository implements GimyRepository {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  @override
-  Future<LocalState> load() async {
-    final db = await database;
-    final rows = await db.query('workout', orderBy: 'order_index');
+  static Future<List<Workout>> _loadWorkouts(
+    DatabaseExecutor db,
+    String programId,
+  ) async {
+    final rows = await db.query(
+      'workout',
+      where: 'program_id = ?',
+      whereArgs: [programId],
+      orderBy: 'order_index',
+    );
     final workouts = <Workout>[];
     for (final row in rows) {
       final exercises = await db.query(
@@ -193,13 +247,54 @@ class SqliteGimyRepository implements GimyRepository {
         ),
       );
     }
+    return workouts;
+  }
+
+  @override
+  Future<LocalState> load() async {
+    final db = await database;
+    final programRows = await db.query(
+      'program',
+      orderBy:
+          'CASE WHEN archived_at IS NULL THEN 0 ELSE 1 END, created_at, id',
+    );
+    if (programRows.isEmpty) {
+      throw StateError('At least one training program is required.');
+    }
+    final programs = <TrainingProgram>[];
+    for (final row in programRows) {
+      programs.add(
+        TrainingProgram(
+          id: row['id'] as String,
+          ownerId: row['user_id'] as String,
+          name: row['name'] as String,
+          workouts: await _loadWorkouts(db, row['id'] as String),
+          nextWorkoutIndex: row['next_workout_index'] as int? ?? 0,
+          archivedAt: row['archived_at'] == null
+              ? null
+              : DateTime.parse(row['archived_at'] as String),
+          source: ProgramSource.values.firstWhere(
+            (source) => source.name == (row['source'] as String? ?? 'user'),
+            orElse: () => ProgramSource.imported,
+          ),
+          revision: row['revision'] as int? ?? 1,
+          createdAt: DateTime.parse(row['created_at'] as String),
+          updatedAt: DateTime.parse(row['updated_at'] as String),
+        ),
+      );
+    }
     final s = (await db.query('settings')).single;
+    final requestedActiveId =
+        s['active_program_id'] as String? ?? 'personal-program';
+    final activeProgram = programs.firstWhere(
+      (program) => program.id == requestedActiveId && !program.archived,
+      orElse: () => programs.firstWhere((program) => !program.archived),
+    );
     final settings = AppSettings(
       restEnabled: s['rest_enabled'] == 1,
       restSeconds: s['rest_seconds'] as int,
-      nextWorkoutIndex: workouts.isEmpty
-          ? 0
-          : (s['next_workout_index'] as int) % workouts.length,
+      nextWorkoutIndex: activeProgram.normalizedNextWorkoutIndex,
+      activeProgramId: activeProgram.id,
       languageCode: s['language_code'] as String? ?? 'en',
       hasChosenLanguage: s['has_chosen_language'] == 1,
       seenTips: {
@@ -270,6 +365,8 @@ class SqliteGimyRepository implements GimyRepository {
       history.add(
         WorkoutSession(
           id: row['id'] as String,
+          programId: row['program_id'] as String? ?? 'personal-program',
+          programName: row['program_name'] as String? ?? 'برنامه اصلی',
           workoutId: row['workout_id'] as String,
           workoutName: row['workout_name'] as String,
           startedAt: DateTime.parse(row['started_at'] as String),
@@ -281,7 +378,7 @@ class SqliteGimyRepository implements GimyRepository {
       );
     }
     return LocalState(
-      workouts: workouts,
+      programs: programs,
       settings: settings,
       draft: drafts.isEmpty
           ? null
@@ -303,13 +400,26 @@ class SqliteGimyRepository implements GimyRepository {
     }
     final db = await database;
     await db.transaction((tx) async {
-      await tx.delete('exercise');
-      await tx.delete('workout');
+      final programId = settings.activeProgramId;
+      final programExists = await tx.query(
+        'program',
+        columns: ['id'],
+        where: 'id = ? AND archived_at IS NULL',
+        whereArgs: [programId],
+      );
+      if (programExists.isEmpty) {
+        throw StateError('The active training program no longer exists.');
+      }
+      await tx.delete(
+        'workout',
+        where: 'program_id = ?',
+        whereArgs: [programId],
+      );
       for (var i = 0; i < workouts.length; i++) {
         final w = workouts[i];
         await tx.insert('workout', {
           'id': w.id,
-          'program_id': 'personal-program',
+          'program_id': programId,
           'name': w.name.trim(),
           'order_index': i,
         });
@@ -338,13 +448,120 @@ class SqliteGimyRepository implements GimyRepository {
           });
         }
       }
+      await tx.rawUpdate(
+        'UPDATE program SET next_workout_index = ?, revision = revision + 1, updated_at = ? WHERE id = ?',
+        [
+          settings.nextWorkoutIndex,
+          DateTime.now().toUtc().toIso8601String(),
+          programId,
+        ],
+      );
       await _putSettings(tx, settings);
     });
   }
 
   @override
-  Future<void> saveSettings(AppSettings settings) async =>
-      _putSettings(await database, settings);
+  Future<void> createProgram(TrainingProgram program) async {
+    if (!program.valid || program.archived || program.workouts.isNotEmpty) {
+      throw ArgumentError('A new training program must be valid and empty.');
+    }
+    await (await database).insert('program', {
+      'id': program.id,
+      'user_id': program.ownerId,
+      'name': program.name.trim(),
+      'next_workout_index': 0,
+      'archived_at': null,
+      'source': program.source.name,
+      'revision': program.revision,
+      'created_at': program.createdAt.toUtc().toIso8601String(),
+      'updated_at': program.updatedAt.toUtc().toIso8601String(),
+    });
+  }
+
+  @override
+  Future<void> renameProgram(
+    String programId,
+    String name,
+    DateTime updatedAt,
+  ) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > 60) {
+      throw ArgumentError(
+        'Training program name must contain 1-60 characters.',
+      );
+    }
+    final updated = await (await database).rawUpdate(
+      'UPDATE program SET name = ?, revision = revision + 1, updated_at = ? WHERE id = ?',
+      [trimmed, updatedAt.toUtc().toIso8601String(), programId],
+    );
+    if (updated != 1) throw StateError('Training program no longer exists.');
+  }
+
+  @override
+  Future<void> activateProgram(String programId) async {
+    await (await database).transaction((tx) async {
+      final rows = await tx.query(
+        'program',
+        columns: ['next_workout_index'],
+        where: 'id = ? AND archived_at IS NULL',
+        whereArgs: [programId],
+      );
+      if (rows.length != 1) {
+        throw StateError('Only a current training program can be activated.');
+      }
+      await tx.update('settings', {
+        'active_program_id': programId,
+        'next_workout_index': rows.single['next_workout_index'],
+      }, where: 'id = 1');
+    });
+  }
+
+  @override
+  Future<void> setProgramArchived(
+    String programId,
+    DateTime? archivedAt,
+    DateTime updatedAt,
+  ) async {
+    await (await database).transaction((tx) async {
+      final settings = (await tx.query('settings')).single;
+      if (archivedAt != null && settings['active_program_id'] == programId) {
+        throw StateError('The active training program cannot be archived.');
+      }
+      if (archivedAt != null) {
+        final available = Sqflite.firstIntValue(
+          await tx.rawQuery(
+            'SELECT COUNT(*) FROM program WHERE archived_at IS NULL',
+          ),
+        );
+        if ((available ?? 0) <= 1) {
+          throw StateError('The only training program cannot be archived.');
+        }
+      }
+      final updated = await tx.rawUpdate(
+        'UPDATE program SET archived_at = ?, revision = revision + 1, updated_at = ? WHERE id = ?',
+        [
+          archivedAt?.toUtc().toIso8601String(),
+          updatedAt.toUtc().toIso8601String(),
+          programId,
+        ],
+      );
+      if (updated != 1) throw StateError('Training program no longer exists.');
+    });
+  }
+
+  @override
+  Future<void> saveSettings(AppSettings settings) async {
+    await (await database).transaction((tx) async {
+      await tx.update(
+        'program',
+        {'next_workout_index': settings.nextWorkoutIndex},
+        where: 'id = ? AND archived_at IS NULL',
+        whereArgs: [settings.activeProgramId],
+      );
+      await _putSettings(tx, settings);
+    });
+  }
+
   @override
   Future<void> saveDraft(WorkoutSession draft) async {
     await (await database).insert('active_session', {
@@ -369,6 +586,8 @@ class SqliteGimyRepository implements GimyRepository {
       }
       await tx.insert('session', {
         'id': session.id,
+        'program_id': session.programId,
+        'program_name': session.programName,
         'workout_id': session.workoutId,
         'workout_name': session.workoutName,
         'started_at': session.startedAt.toIso8601String(),
@@ -408,6 +627,12 @@ class SqliteGimyRepository implements GimyRepository {
         }
       }
       await tx.delete('active_session');
+      await tx.update(
+        'program',
+        {'next_workout_index': settings.nextWorkoutIndex},
+        where: 'id = ? AND archived_at IS NULL',
+        whereArgs: [settings.activeProgramId],
+      );
       await _putSettings(tx, settings);
     });
   }
@@ -516,7 +741,18 @@ class SqliteGimyRepository implements GimyRepository {
     bool replaceHistory = true,
   }) async {
     if (state.draft != null ||
-        replacePlan && state.workouts.any((workout) => !workout.valid) ||
+        replacePlan &&
+            (state.programs.isEmpty ||
+                state.programs.every((program) => program.archived) ||
+                state.programs.any((program) => !program.valid) ||
+                state.programs
+                        .where(
+                          (program) =>
+                              program.id == state.activeProgramId &&
+                              !program.archived,
+                        )
+                        .length !=
+                    1) ||
         replaceHistory &&
             state.history.any(
               (session) =>
@@ -534,50 +770,64 @@ class SqliteGimyRepository implements GimyRepository {
       if (replacePlan) {
         await tx.delete('exercise');
         await tx.delete('workout');
+        await tx.delete('program');
       }
 
       if (replacePlan) {
-        for (
-          var workoutIndex = 0;
-          workoutIndex < state.workouts.length;
-          workoutIndex++
-        ) {
-          final workout = state.workouts[workoutIndex];
-          await tx.insert('workout', {
-            'id': workout.id,
-            'program_id': 'personal-program',
-            'name': workout.name.trim(),
-            'order_index': workoutIndex,
+        for (final program in state.programs) {
+          await tx.insert('program', {
+            'id': program.id,
+            'user_id': program.ownerId,
+            'name': program.name.trim(),
+            'next_workout_index': program.normalizedNextWorkoutIndex,
+            'archived_at': program.archivedAt?.toUtc().toIso8601String(),
+            'source': program.source.name,
+            'revision': program.revision,
+            'created_at': program.createdAt.toUtc().toIso8601String(),
+            'updated_at': program.updatedAt.toUtc().toIso8601String(),
           });
           for (
-            var exerciseIndex = 0;
-            exerciseIndex < workout.exercises.length;
-            exerciseIndex++
+            var workoutIndex = 0;
+            workoutIndex < program.workouts.length;
+            workoutIndex++
           ) {
-            final exercise = workout.exercises[exerciseIndex];
-            await tx.insert('exercise', {
-              'id': exercise.id,
-              'workout_id': workout.id,
-              'name': exercise.name.trim(),
-              'order_index': exerciseIndex,
-              'default_sets': exercise.sets,
-              'default_reps': exercise.reps,
-              'default_weight': exercise.weight,
-              'exercise_type': exercise.exerciseType.name,
-              'default_duration_seconds': exercise.defaultDurationSeconds,
-              'super_set_id': exercise.superSetId,
-              'super_set_name': exercise.superSetName,
-              'advanced_json': jsonEncode({
-                'superSetId': exercise.superSetId,
-                'superSetName': exercise.superSetName,
-                'dropSetEnabled': exercise.dropSetEnabled,
-                'dropCount': exercise.dropCount,
-                'pyramidEnabled': exercise.pyramidEnabled,
-                'setTemplates': exercise.setTemplates
-                    .map((template) => template.toJson())
-                    .toList(),
-              }),
+            final workout = program.workouts[workoutIndex];
+            await tx.insert('workout', {
+              'id': workout.id,
+              'program_id': program.id,
+              'name': workout.name.trim(),
+              'order_index': workoutIndex,
             });
+            for (
+              var exerciseIndex = 0;
+              exerciseIndex < workout.exercises.length;
+              exerciseIndex++
+            ) {
+              final exercise = workout.exercises[exerciseIndex];
+              await tx.insert('exercise', {
+                'id': exercise.id,
+                'workout_id': workout.id,
+                'name': exercise.name.trim(),
+                'order_index': exerciseIndex,
+                'default_sets': exercise.sets,
+                'default_reps': exercise.reps,
+                'default_weight': exercise.weight,
+                'exercise_type': exercise.exerciseType.name,
+                'default_duration_seconds': exercise.defaultDurationSeconds,
+                'super_set_id': exercise.superSetId,
+                'super_set_name': exercise.superSetName,
+                'advanced_json': jsonEncode({
+                  'superSetId': exercise.superSetId,
+                  'superSetName': exercise.superSetName,
+                  'dropSetEnabled': exercise.dropSetEnabled,
+                  'dropCount': exercise.dropCount,
+                  'pyramidEnabled': exercise.pyramidEnabled,
+                  'setTemplates': exercise.setTemplates
+                      .map((template) => template.toJson())
+                      .toList(),
+                }),
+              });
+            }
           }
         }
       }
@@ -586,6 +836,8 @@ class SqliteGimyRepository implements GimyRepository {
         for (final session in state.history) {
           await tx.insert('session', {
             'id': session.id,
+            'program_id': session.programId,
+            'program_name': session.programName,
             'workout_id': session.workoutId,
             'workout_name': session.workoutName,
             'started_at': session.startedAt.toIso8601String(),

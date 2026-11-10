@@ -235,6 +235,114 @@ class Workout {
   );
 }
 
+enum ProgramSource { user, imported, coach }
+
+class TrainingProgram {
+  TrainingProgram({
+    required this.id,
+    required this.name,
+    this.ownerId = 'local-user',
+    this.workouts = const [],
+    this.nextWorkoutIndex = 0,
+    this.archivedAt,
+    this.source = ProgramSource.user,
+    this.revision = 1,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) : createdAt =
+           createdAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+       updatedAt =
+           updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+  final String id;
+  final String ownerId;
+  final String name;
+  final List<Workout> workouts;
+  final int nextWorkoutIndex;
+  final DateTime? archivedAt;
+  final ProgramSource source;
+  final int revision;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  bool get archived => archivedAt != null;
+  int get normalizedNextWorkoutIndex =>
+      workouts.isEmpty ? 0 : nextWorkoutIndex % workouts.length;
+  Workout? get suggested =>
+      workouts.isEmpty ? null : workouts[normalizedNextWorkoutIndex];
+  bool get valid =>
+      id.trim().isNotEmpty &&
+      ownerId.trim().isNotEmpty &&
+      name.trim().isNotEmpty &&
+      name.trim().length <= 60 &&
+      revision >= 1 &&
+      nextWorkoutIndex >= 0 &&
+      workouts.every((workout) => workout.valid);
+
+  TrainingProgram copyWith({
+    String? name,
+    List<Workout>? workouts,
+    int? nextWorkoutIndex,
+    DateTime? archivedAt,
+    bool clearArchivedAt = false,
+    ProgramSource? source,
+    int? revision,
+    DateTime? updatedAt,
+  }) => TrainingProgram(
+    id: id,
+    ownerId: ownerId,
+    name: name ?? this.name,
+    workouts: workouts ?? this.workouts,
+    nextWorkoutIndex: nextWorkoutIndex ?? this.nextWorkoutIndex,
+    archivedAt: clearArchivedAt ? null : archivedAt ?? this.archivedAt,
+    source: source ?? this.source,
+    revision: revision ?? this.revision,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'ownerId': ownerId,
+    'name': name,
+    'workouts': workouts.map((workout) => workout.toJson()).toList(),
+    'nextWorkoutIndex': nextWorkoutIndex,
+    'archivedAt': archivedAt?.toIso8601String(),
+    'source': source.name,
+    'revision': revision,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
+
+  factory TrainingProgram.fromJson(Map<String, dynamic> json) =>
+      TrainingProgram(
+        id: json['id'] as String,
+        ownerId: json['ownerId'] as String? ?? 'local-user',
+        name: json['name'] as String,
+        workouts: (json['workouts'] as List? ?? const [])
+            .map(
+              (workout) =>
+                  Workout.fromJson(Map<String, dynamic>.from(workout as Map)),
+            )
+            .toList(),
+        nextWorkoutIndex: json['nextWorkoutIndex'] as int? ?? 0,
+        archivedAt: json['archivedAt'] == null
+            ? null
+            : DateTime.parse(json['archivedAt'] as String),
+        source: ProgramSource.values.firstWhere(
+          (source) => source.name == (json['source'] as String? ?? 'user'),
+          orElse: () => ProgramSource.imported,
+        ),
+        revision: json['revision'] as int? ?? 1,
+        createdAt: json['createdAt'] == null
+            ? null
+            : DateTime.parse(json['createdAt'] as String),
+        updatedAt: json['updatedAt'] == null
+            ? null
+            : DateTime.parse(json['updatedAt'] as String),
+      );
+}
+
 /// Keeps Superset metadata stable, including explicitly supported one-member groups.
 List<ProgramExercise> normalizeSuperSetMembership(
   Iterable<ProgramExercise> source,
@@ -245,6 +353,7 @@ class AppSettings {
     this.restEnabled = true,
     this.restSeconds = 90,
     this.nextWorkoutIndex = 0,
+    this.activeProgramId = 'personal-program',
     this.languageCode = 'en',
     this.hasChosenLanguage = false,
     this.seenTips = const {},
@@ -255,6 +364,7 @@ class AppSettings {
   final bool restEnabled;
   final int restSeconds;
   final int nextWorkoutIndex;
+  final String activeProgramId;
   final String languageCode;
   final bool hasChosenLanguage;
   final Set<String> seenTips;
@@ -268,11 +378,13 @@ class AppSettings {
     'hasSeenHomeTour': hasSeenHomeTour,
     'hasSeenWorkoutTour': hasSeenWorkoutTour,
     'hasRequestedNotificationPermission': hasRequestedNotificationPermission,
+    'activeProgramId': activeProgramId,
   };
   AppSettings copyWith({
     bool? restEnabled,
     int? restSeconds,
     int? nextWorkoutIndex,
+    String? activeProgramId,
     String? languageCode,
     bool? hasChosenLanguage,
     Set<String>? seenTips,
@@ -283,6 +395,7 @@ class AppSettings {
     restEnabled: restEnabled ?? this.restEnabled,
     restSeconds: restSeconds ?? this.restSeconds,
     nextWorkoutIndex: nextWorkoutIndex ?? this.nextWorkoutIndex,
+    activeProgramId: activeProgramId ?? this.activeProgramId,
     languageCode: languageCode ?? this.languageCode,
     hasChosenLanguage: hasChosenLanguage ?? this.hasChosenLanguage,
     seenTips: seenTips ?? this.seenTips,
@@ -411,6 +524,8 @@ class WorkoutSession {
     required this.id,
     required this.workoutId,
     required this.workoutName,
+    this.programId = 'personal-program',
+    this.programName = 'برنامه اصلی',
     required this.startedAt,
     required this.followsRotation,
     required this.exercises,
@@ -423,6 +538,8 @@ class WorkoutSession {
   final String id;
   final String workoutId;
   final String workoutName;
+  final String programId;
+  final String programName;
   final DateTime startedAt;
   final bool followsRotation;
   final List<ExerciseLog> exercises;
@@ -557,6 +674,8 @@ class WorkoutSession {
     id: id,
     workoutId: workoutId,
     workoutName: workoutName,
+    programId: programId,
+    programName: programName,
     startedAt: startedAt,
     followsRotation: followsRotation,
     exercises: exercises ?? this.exercises,
@@ -572,6 +691,8 @@ class WorkoutSession {
     'id': id,
     'workoutId': workoutId,
     'workoutName': workoutName,
+    'programId': programId,
+    'programName': programName,
     'startedAt': startedAt.toIso8601String(),
     'followsRotation': followsRotation,
     'exercises': exercises.map((e) => e.toJson()).toList(),
@@ -585,6 +706,8 @@ class WorkoutSession {
     id: j['id'] as String,
     workoutId: j['workoutId'] as String,
     workoutName: j['workoutName'] as String,
+    programId: j['programId'] as String? ?? 'personal-program',
+    programName: j['programName'] as String? ?? 'برنامه اصلی',
     startedAt: DateTime.parse(j['startedAt'] as String),
     followsRotation: j['followsRotation'] as bool,
     exercises: (j['exercises'] as List)
@@ -605,14 +728,34 @@ class WorkoutSession {
 }
 
 class LocalState {
-  const LocalState({
-    this.workouts = const [],
+  LocalState({
+    List<TrainingProgram>? programs,
+    List<Workout>? workouts,
     this.settings = const AppSettings(),
     this.draft,
     this.history = const [],
-  });
-  final List<Workout> workouts;
+  }) : programs =
+           programs ??
+           [
+             TrainingProgram(
+               id: settings.activeProgramId,
+               name: 'برنامه اصلی',
+               workouts: workouts ?? const [],
+               nextWorkoutIndex: settings.nextWorkoutIndex,
+             ),
+           ];
+  final List<TrainingProgram> programs;
   final AppSettings settings;
   final WorkoutSession? draft;
   final List<WorkoutSession> history;
+
+  String get activeProgramId => settings.activeProgramId;
+  TrainingProgram get activeProgram => programs.firstWhere(
+    (program) => program.id == activeProgramId && !program.archived,
+    orElse: () => programs.firstWhere(
+      (program) => !program.archived,
+      orElse: () => programs.first,
+    ),
+  );
+  List<Workout> get workouts => activeProgram.workouts;
 }

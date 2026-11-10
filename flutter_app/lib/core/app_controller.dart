@@ -18,7 +18,7 @@ class GimyController extends ChangeNotifier {
   final GimyRepository repository;
   final DateTime Function() now;
   final RestAlertService restAlerts;
-  LocalState state = const LocalState();
+  LocalState state = LocalState();
   bool loaded = false;
   bool busy = false;
   String? error;

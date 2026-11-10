@@ -18,22 +18,13 @@ Workout workout(String id, {int sets = 2, int exercises = 1}) => Workout(
 
 class MemoryRepository implements GimyRepository {
   MemoryRepository([
-    LocalState initial = const LocalState(),
+    LocalState? initial,
     bool showTours = false,
     bool showLanguagePicker = false,
-  ]) : state = LocalState(
-         workouts: initial.workouts,
-         settings: initial.settings.copyWith(
-           hasChosenLanguage: showLanguagePicker
-               ? initial.settings.hasChosenLanguage
-               : true,
-           hasSeenHomeTour: showTours ? initial.settings.hasSeenHomeTour : true,
-           hasSeenWorkoutTour: showTours
-               ? initial.settings.hasSeenWorkoutTour
-               : true,
-         ),
-         draft: initial.draft,
-         history: initial.history,
+  ]) : state = _prepareMemoryState(
+         initial ?? LocalState(),
+         showTours,
+         showLanguagePicker,
        );
   LocalState state;
   bool fail = false;
@@ -50,8 +41,19 @@ class MemoryRepository implements GimyRepository {
   @override
   Future<void> saveProgram(List<Workout> workouts, AppSettings settings) async {
     await check();
+    final programs = [
+      for (final program in state.programs)
+        if (program.id == settings.activeProgramId)
+          program.copyWith(
+            workouts: workouts,
+            nextWorkoutIndex: settings.nextWorkoutIndex,
+            revision: program.revision + 1,
+          )
+        else
+          program,
+    ];
     state = LocalState(
-      workouts: workouts,
+      programs: programs,
       settings: settings,
       draft: state.draft,
       history: state.history,
@@ -59,10 +61,81 @@ class MemoryRepository implements GimyRepository {
   }
 
   @override
+  Future<void> createProgram(TrainingProgram program) async {
+    await check();
+    if (state.programs.any((item) => item.id == program.id)) {
+      throw StateError('Training program already exists.');
+    }
+    state = LocalState(
+      programs: [...state.programs, program],
+      settings: state.settings,
+      draft: state.draft,
+      history: state.history,
+    );
+  }
+
+  @override
+  Future<void> renameProgram(
+    String programId,
+    String name,
+    DateTime updatedAt,
+  ) async {
+    await check();
+    state = _replaceMemoryProgram(
+      state,
+      programId,
+      (program) => program.copyWith(
+        name: name.trim(),
+        revision: program.revision + 1,
+        updatedAt: updatedAt,
+      ),
+    );
+  }
+
+  @override
+  Future<void> activateProgram(String programId) async {
+    await check();
+    final program = state.programs.singleWhere(
+      (item) => item.id == programId && !item.archived,
+    );
+    state = LocalState(
+      programs: state.programs,
+      settings: state.settings.copyWith(
+        activeProgramId: programId,
+        nextWorkoutIndex: program.normalizedNextWorkoutIndex,
+      ),
+      draft: state.draft,
+      history: state.history,
+    );
+  }
+
+  @override
+  Future<void> setProgramArchived(
+    String programId,
+    DateTime? archivedAt,
+    DateTime updatedAt,
+  ) async {
+    await check();
+    if (archivedAt != null && state.activeProgramId == programId) {
+      throw StateError('The active training program cannot be archived.');
+    }
+    state = _replaceMemoryProgram(
+      state,
+      programId,
+      (program) => program.copyWith(
+        archivedAt: archivedAt,
+        clearArchivedAt: archivedAt == null,
+        revision: program.revision + 1,
+        updatedAt: updatedAt,
+      ),
+    );
+  }
+
+  @override
   Future<void> saveSettings(AppSettings settings) async {
     await check();
     state = LocalState(
-      workouts: state.workouts,
+      programs: state.programs,
       settings: settings,
       draft: state.draft,
       history: state.history,
@@ -73,7 +146,7 @@ class MemoryRepository implements GimyRepository {
   Future<void> saveDraft(WorkoutSession draft) async {
     await check();
     state = LocalState(
-      workouts: state.workouts,
+      programs: state.programs,
       settings: state.settings,
       draft: draft,
       history: state.history,
@@ -84,7 +157,7 @@ class MemoryRepository implements GimyRepository {
   Future<void> finish(WorkoutSession session, AppSettings settings) async {
     await check();
     state = LocalState(
-      workouts: state.workouts,
+      programs: state.programs,
       settings: settings,
       history: [session, ...state.history],
     );
@@ -98,7 +171,7 @@ class MemoryRepository implements GimyRepository {
     if (index < 0) throw StateError('Completed session no longer exists.');
     history[index] = session;
     state = LocalState(
-      workouts: state.workouts,
+      programs: state.programs,
       settings: state.settings,
       draft: state.draft,
       history: history,
@@ -109,7 +182,7 @@ class MemoryRepository implements GimyRepository {
   Future<void> deleteHistorySession(String sessionId) async {
     await check();
     state = LocalState(
-      workouts: state.workouts,
+      programs: state.programs,
       settings: state.settings,
       draft: state.draft,
       history: state.history.where((item) => item.id != sessionId).toList(),
@@ -124,10 +197,47 @@ class MemoryRepository implements GimyRepository {
   }) async {
     await check();
     state = LocalState(
-      workouts: replacePlan ? replacement.workouts : state.workouts,
+      programs: replacePlan ? replacement.programs : state.programs,
       settings: replacePlan ? replacement.settings : state.settings,
       draft: state.draft,
       history: replaceHistory ? replacement.history : state.history,
     );
   }
+}
+
+LocalState _prepareMemoryState(
+  LocalState initial,
+  bool showTours,
+  bool showLanguagePicker,
+) => LocalState(
+  programs: initial.programs,
+  settings: initial.settings.copyWith(
+    hasChosenLanguage: showLanguagePicker
+        ? initial.settings.hasChosenLanguage
+        : true,
+    hasSeenHomeTour: showTours ? initial.settings.hasSeenHomeTour : true,
+    hasSeenWorkoutTour: showTours ? initial.settings.hasSeenWorkoutTour : true,
+  ),
+  draft: initial.draft,
+  history: initial.history,
+);
+
+LocalState _replaceMemoryProgram(
+  LocalState state,
+  String programId,
+  TrainingProgram Function(TrainingProgram) update,
+) {
+  var found = false;
+  final programs = [
+    for (final program in state.programs)
+      if (program.id == programId) ...[update(program)] else ...[program],
+  ];
+  found = state.programs.any((program) => program.id == programId);
+  if (!found) throw StateError('Training program no longer exists.');
+  return LocalState(
+    programs: programs,
+    settings: state.settings,
+    draft: state.draft,
+    history: state.history,
+  );
 }

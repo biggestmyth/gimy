@@ -284,7 +284,7 @@ void main() {
         '\uFEFFتاریخ,نام تمرین,نام حرکت,نوع حرکت,شماره ست,تکرار,وزن,زمان,وضعیت\r\n'
         '2026-10-20T10:00:00Z,تمرین فارسی,پرس سینه,ست و تکرار و وزن,1,10,40,,تکمیل‌شده\r\n';
     final incoming = decodeImportData(source);
-    final first = resolveImport(const LocalState(), incoming, ImportMode.merge);
+    final first = resolveImport(LocalState(), incoming, ImportMode.merge);
     final second = resolveImport(first.state, incoming, ImportMode.merge);
 
     expect(first.sessionsAdded, 1);

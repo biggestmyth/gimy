@@ -28,6 +28,8 @@ WorkoutSession beginSession(
   Workout workout, {
   required bool followsRotation,
   required DateTime now,
+  String programId = 'personal-program',
+  String programName = 'برنامه اصلی',
 }) {
   if (!workout.valid) {
     throw ArgumentError('Add a name and at least one valid exercise.');
@@ -36,6 +38,8 @@ WorkoutSession beginSession(
     id: newId(),
     workoutId: workout.id,
     workoutName: workout.name,
+    programId: programId,
+    programName: programName,
     startedAt: now,
     followsRotation: followsRotation,
     exercises: workout.exercises.map((e) => ExerciseLog(exercise: e)).toList(),

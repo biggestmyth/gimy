@@ -301,7 +301,7 @@ void main() {
   testWidgets('initial workout name is collected by the shared popup', (
     tester,
   ) async {
-    final controller = GimyController(MemoryRepository(const LocalState()));
+    final controller = GimyController(MemoryRepository(LocalState()));
     await controller.load();
     await tester.pumpWidget(app(SetupPage(controller: controller)));
     await tester.tap(find.text('شروع'));

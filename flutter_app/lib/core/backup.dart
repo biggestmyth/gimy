@@ -106,7 +106,7 @@ String encodeEmptyBackupExample({
   required String appVersion,
   DateTime? exportedAt,
 }) => encodeBackup(
-  const LocalState(),
+  LocalState(),
   scope: BackupScope.all,
   appVersion: appVersion,
   exportedAt: exportedAt,
