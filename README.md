@@ -1,5 +1,13 @@
 # Gimy
 
+اسناد برنامه‌ریزی و اجرای محصول:
+
+- [نقشه راه محصول](PRODUCT_ROADMAP.md)
+- [برنامه توسعه](DEVELOPMENT_PLAN.md)
+- [برنامه کسب‌وکار](BUSINESS_PLAN.md)
+- [استوری‌بورد محصول](PRODUCT_STORYBOARD.md)
+- [بسته اجرای MP-01: چند برنامه تمرینی](docs/mp01/README.md)
+
 A minimal, offline Android workout logger rebuilt in Flutter. Start with your workout count, define your ordered program, and track each set using numeric wheels.
 
 The current default and safe baseline is **Gimy `2.7.3+21`**, pinned by the

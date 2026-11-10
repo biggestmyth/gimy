@@ -25,6 +25,7 @@ Constraints، Cynefin و User Story Mapping است. زمان‌بندی بر ا�
 - [گزارش QA نسخه ۲.۷.۳](flutter_app/QA_REPORT_2.7.3.md)
 - [baseline امن و سیاست GitHub](SAFE_BASELINE.md)
 - کد و تست‌های موجود در `flutter_app/`
+- [بسته اجرای MP-01](docs/mp01/README.md)
 
 چارچوب‌های مورد استفاده:
 
