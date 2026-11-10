@@ -22,9 +22,7 @@ class GimyController extends ChangeNotifier {
   bool loaded = false;
   bool busy = false;
   String? error;
-  Workout? get suggested => state.workouts.isEmpty
-      ? null
-      : state.workouts[state.settings.nextWorkoutIndex % state.workouts.length];
+  Workout? get suggested => state.activeProgram.suggested;
   Future<void> load() async {
     try {
       state = await repository.load();
@@ -62,12 +60,63 @@ class GimyController extends ChangeNotifier {
     final next = reconcileRotation(
       state.workouts,
       workouts,
-      state.settings.nextWorkoutIndex,
+      state.activeProgram.nextWorkoutIndex,
     );
     await repository.saveProgram(
       workouts,
       state.settings.copyWith(nextWorkoutIndex: next),
     );
+  });
+  Future<bool> createProgram(String name) => _run(() async {
+    _guardProgramMutation();
+    final normalized = _validateProgramName(name);
+    final timestamp = now().toUtc();
+    await repository.createProgram(
+      TrainingProgram(
+        id: newId(),
+        name: normalized,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      ),
+    );
+  });
+  Future<bool> renameProgram(String programId, String name) => _run(() async {
+    _guardProgramMutation();
+    _program(programId);
+    final normalized = _validateProgramName(name, exceptId: programId);
+    await repository.renameProgram(programId, normalized, now().toUtc());
+  });
+  Future<bool> activateProgram(String programId) => _run(() async {
+    _guardProgramMutation();
+    final program = _program(programId);
+    if (program.archived) {
+      throw StateError('An archived training program cannot be activated.');
+    }
+    await repository.activateProgram(programId);
+  });
+  Future<bool> archiveProgram(String programId) => _run(() async {
+    _guardProgramMutation();
+    final program = _program(programId);
+    if (program.id == state.activeProgramId) {
+      throw StateError('The active training program cannot be archived.');
+    }
+    if (program.archived) {
+      throw StateError('The training program is already archived.');
+    }
+    if (state.programs.where((item) => !item.archived).length <= 1) {
+      throw StateError('The only training program cannot be archived.');
+    }
+    final timestamp = now().toUtc();
+    await repository.setProgramArchived(programId, timestamp, timestamp);
+  });
+  Future<bool> restoreProgram(String programId) => _run(() async {
+    _guardProgramMutation();
+    final program = _program(programId);
+    if (!program.archived) {
+      throw StateError('The training program is not archived.');
+    }
+    _validateProgramName(program.name, exceptId: programId);
+    await repository.setProgramArchived(programId, null, now().toUtc());
   });
   Future<bool> changeRest(bool enabled, int seconds) => _run(() async {
     if (!isValidRestDuration(seconds)) {
@@ -161,7 +210,7 @@ class GimyController extends ChangeNotifier {
     await repository.saveSettings(
       state.settings.copyWith(
         nextWorkoutIndex:
-            (state.settings.nextWorkoutIndex + 1) % state.workouts.length,
+            (state.activeProgram.nextWorkoutIndex + 1) % state.workouts.length,
       ),
     );
   });
@@ -171,7 +220,13 @@ class GimyController extends ChangeNotifier {
           throw StateError('A workout is already running.');
         }
         await repository.saveDraft(
-          beginSession(workout, followsRotation: followsRotation, now: now()),
+          beginSession(
+            workout,
+            followsRotation: followsRotation,
+            now: now(),
+            programId: state.activeProgram.id,
+            programName: state.activeProgram.name,
+          ),
         );
       });
   Future<bool> logSet(
@@ -252,12 +307,43 @@ class GimyController extends ChangeNotifier {
     final settings = session.followsRotation
         ? state.settings.copyWith(
             nextWorkoutIndex:
-                (state.settings.nextWorkoutIndex + 1) % state.workouts.length,
+                (state.activeProgram.nextWorkoutIndex + 1) %
+                state.activeProgram.workouts.length,
           )
         : state.settings;
     await repository.finish(session, settings);
     await _cancelRestAlert();
   });
+
+  void _guardProgramMutation() {
+    if (state.draft != null) {
+      throw StateError('Finish the active workout first.');
+    }
+  }
+
+  TrainingProgram _program(String programId) => state.programs.firstWhere(
+    (program) => program.id == programId,
+    orElse: () => throw StateError('Training program no longer exists.'),
+  );
+
+  String _validateProgramName(String name, {String? exceptId}) {
+    final normalized = name.trim();
+    if (normalized.isEmpty || normalized.length > 60) {
+      throw ArgumentError(
+        'Training program name must contain 1-60 characters.',
+      );
+    }
+    final duplicate = state.programs.any(
+      (program) =>
+          !program.archived &&
+          program.id != exceptId &&
+          program.name.trim().toLowerCase() == normalized.toLowerCase(),
+    );
+    if (duplicate) {
+      throw ArgumentError('Training program names must be unique.');
+    }
+    return normalized;
+  }
 
   void _validateLanguage(String code) {
     if (code != 'en' && code != 'fa') {

@@ -135,7 +135,7 @@ class MemoryRepository implements GimyRepository {
   Future<void> saveSettings(AppSettings settings) async {
     await check();
     state = LocalState(
-      programs: state.programs,
+      programs: _withMemoryRotation(state.programs, settings),
       settings: settings,
       draft: state.draft,
       history: state.history,
@@ -157,7 +157,7 @@ class MemoryRepository implements GimyRepository {
   Future<void> finish(WorkoutSession session, AppSettings settings) async {
     await check();
     state = LocalState(
-      programs: state.programs,
+      programs: _withMemoryRotation(state.programs, settings),
       settings: settings,
       history: [session, ...state.history],
     );
@@ -204,6 +204,17 @@ class MemoryRepository implements GimyRepository {
     );
   }
 }
+
+List<TrainingProgram> _withMemoryRotation(
+  List<TrainingProgram> programs,
+  AppSettings settings,
+) => [
+  for (final program in programs)
+    if (program.id == settings.activeProgramId)
+      program.copyWith(nextWorkoutIndex: settings.nextWorkoutIndex)
+    else
+      program,
+];
 
 LocalState _prepareMemoryState(
   LocalState initial,
