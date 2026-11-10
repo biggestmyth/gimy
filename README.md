@@ -6,6 +6,10 @@ The current default and safe baseline is **Gimy `2.7.3+21`**, pinned by the
 immutable tags `v2.7.3` and `safe-stable-v2.7.3`. See
 [SAFE_BASELINE.md](SAFE_BASELINE.md) for the recovery and GitHub workflow.
 
+The product direction from the offline personal logger through shared
+infrastructure, gym CRM, coach tooling and community is documented in
+[PRODUCT_ROADMAP.md](PRODUCT_ROADMAP.md).
+
 The maintained app is in **`flutter_app/`**. See [its README](flutter_app/README.md) for setup, architecture, persistence, tests and Android builds.
 
 The maintained release is `2.7.3+21`. Its universal APK is intentionally kept
