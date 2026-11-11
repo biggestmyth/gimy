@@ -146,7 +146,9 @@ class GimyApp extends StatelessWidget {
             if (!controller.state.settings.hasChosenLanguage) {
               return LanguagePickerPage(controller: controller);
             }
-            return controller.state.workouts.isEmpty
+            return controller.state.programs.every(
+                  (program) => program.workouts.isEmpty,
+                )
                 ? SetupPage(controller: controller)
                 : GimyShell(controller: controller);
           },

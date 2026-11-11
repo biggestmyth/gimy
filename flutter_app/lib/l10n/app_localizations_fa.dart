@@ -553,6 +553,139 @@ class AppLocalizationsFa extends AppLocalizations {
   String get trainingProgram => 'برنامه تمرینی';
 
   @override
+  String get trainingPrograms => 'برنامه‌های تمرینی';
+
+  @override
+  String get trainingProgramsHint =>
+      'برنامه فعال در خانه و شروع تمرین استفاده می‌شود. هر برنامه ترتیب مستقل خودش را حفظ می‌کند.';
+
+  @override
+  String get newProgram => 'برنامه جدید';
+
+  @override
+  String get programName => 'نام برنامه';
+
+  @override
+  String get programNameHint => 'مثلاً برنامه افزایش حجم';
+
+  @override
+  String get enterProgramName => 'نام برنامه را وارد کن.';
+
+  @override
+  String get programNameTooLong => 'نام برنامه باید حداکثر ۶۰ کاراکتر باشد.';
+
+  @override
+  String get duplicateProgramName => 'برنامه‌ای با این نام وجود دارد.';
+
+  @override
+  String get createProgram => 'ساخت برنامه';
+
+  @override
+  String get renameProgram => 'تغییر نام برنامه';
+
+  @override
+  String get activateProgram => 'فعال‌کردن این برنامه';
+
+  @override
+  String get archiveProgram => 'آرشیو برنامه';
+
+  @override
+  String get restoreProgram => 'بازیابی برنامه';
+
+  @override
+  String get activeProgram => 'فعال';
+
+  @override
+  String get archivedProgram => 'آرشیوشده';
+
+  @override
+  String get archivedPrograms => 'برنامه‌های آرشیوشده';
+
+  @override
+  String get noArchivedPrograms => 'برنامه آرشیوشده‌ای ندارید.';
+
+  @override
+  String programsSummary(Object count, Object name) {
+    return '$count برنامه · برنامه فعال: $name';
+  }
+
+  @override
+  String programWorkoutSummary(Object count, Object name) {
+    return '$count تمرین · بعدی: $name';
+  }
+
+  @override
+  String programUpdatedAt(Object date) {
+    return 'آخرین تغییر: $date';
+  }
+
+  @override
+  String get emptyProgramSummary => 'هنوز تمرینی در این برنامه نیست.';
+
+  @override
+  String get programCreated => 'برنامه با موفقیت ساخته شد.';
+
+  @override
+  String get programRenamed => 'نام برنامه تغییر کرد.';
+
+  @override
+  String get programActivated => 'برنامه فعال تغییر کرد.';
+
+  @override
+  String get programArchived => 'برنامه آرشیو شد و داده‌هایش محفوظ ماند.';
+
+  @override
+  String get programRestored => 'برنامه بازیابی شد.';
+
+  @override
+  String get programActionFailed =>
+      'انجام این تغییر ممکن نبود. دوباره تلاش کن.';
+
+  @override
+  String programOptions(Object name) {
+    return 'گزینه‌های $name';
+  }
+
+  @override
+  String archiveProgramTitle(Object name) {
+    return 'برنامه «$name» آرشیو شود؟';
+  }
+
+  @override
+  String get archiveProgramBody =>
+      'تمرین‌ها و تاریخچه حذف نمی‌شوند و بعداً می‌توانی برنامه را بازیابی کنی.';
+
+  @override
+  String get activeProgramArchiveBlocked =>
+      'ابتدا برنامه دیگری را فعال کن؛ برنامه فعال قابل آرشیو نیست.';
+
+  @override
+  String get activeSessionProgramGuard =>
+      'یک تمرین در حال اجراست. ابتدا آن را تمام یا لغو کن، سپس برنامه را تغییر بده.';
+
+  @override
+  String get goToActiveWorkout => 'رفتن به تمرین فعال';
+
+  @override
+  String get emptyActiveProgramTitle => 'برنامه فعال خالی است';
+
+  @override
+  String get emptyActiveProgramBody =>
+      'اولین تمرین این برنامه را اضافه کن تا در خانه آماده اجرا باشد.';
+
+  @override
+  String get editActiveProgram => 'ویرایش تمرین‌های برنامه';
+
+  @override
+  String get restoreNameConflict =>
+      'پیش از بازیابی، نامی انتخاب کن که با برنامه‌های فعلی تکراری نباشد.';
+
+  @override
+  String programCardSemantic(Object count, Object name, Object status) {
+    return 'برنامه $name، $status، $count تمرین';
+  }
+
+  @override
   String get programReorderHint =>
       'برای تنظیم ترتیب بکش. برای ویرایش حرکت‌ها روی تمرین بزن.';
 

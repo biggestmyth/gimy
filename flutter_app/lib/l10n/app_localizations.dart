@@ -1051,6 +1051,234 @@ abstract class AppLocalizations {
   /// **'Training program'**
   String get trainingProgram;
 
+  /// No description provided for @trainingPrograms.
+  ///
+  /// In en, this message translates to:
+  /// **'Training programs'**
+  String get trainingPrograms;
+
+  /// No description provided for @trainingProgramsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The active program is used on Home and when starting a workout. Each program keeps its own order.'**
+  String get trainingProgramsHint;
+
+  /// No description provided for @newProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'New program'**
+  String get newProgram;
+
+  /// No description provided for @programName.
+  ///
+  /// In en, this message translates to:
+  /// **'Program name'**
+  String get programName;
+
+  /// No description provided for @programNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, Strength program'**
+  String get programNameHint;
+
+  /// No description provided for @enterProgramName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a program name.'**
+  String get enterProgramName;
+
+  /// No description provided for @programNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The program name must be 60 characters or fewer.'**
+  String get programNameTooLong;
+
+  /// No description provided for @duplicateProgramName.
+  ///
+  /// In en, this message translates to:
+  /// **'A program with this name already exists.'**
+  String get duplicateProgramName;
+
+  /// No description provided for @createProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Create program'**
+  String get createProgram;
+
+  /// No description provided for @renameProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename program'**
+  String get renameProgram;
+
+  /// No description provided for @activateProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this program active'**
+  String get activateProgram;
+
+  /// No description provided for @archiveProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive program'**
+  String get archiveProgram;
+
+  /// No description provided for @restoreProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore program'**
+  String get restoreProgram;
+
+  /// No description provided for @activeProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get activeProgram;
+
+  /// No description provided for @archivedProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archivedProgram;
+
+  /// No description provided for @archivedPrograms.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived programs'**
+  String get archivedPrograms;
+
+  /// No description provided for @noArchivedPrograms.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have any archived programs.'**
+  String get noArchivedPrograms;
+
+  /// No description provided for @programsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} programs · Active: {name}'**
+  String programsSummary(Object count, Object name);
+
+  /// No description provided for @programWorkoutSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} workouts · Next: {name}'**
+  String programWorkoutSummary(Object count, Object name);
+
+  /// No description provided for @programUpdatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated: {date}'**
+  String programUpdatedAt(Object date);
+
+  /// No description provided for @emptyProgramSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no workouts in this program yet.'**
+  String get emptyProgramSummary;
+
+  /// No description provided for @programCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Program created successfully.'**
+  String get programCreated;
+
+  /// No description provided for @programRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Program name updated.'**
+  String get programRenamed;
+
+  /// No description provided for @programActivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Active program changed.'**
+  String get programActivated;
+
+  /// No description provided for @programArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Program archived and its data was preserved.'**
+  String get programArchived;
+
+  /// No description provided for @programRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Program restored.'**
+  String get programRestored;
+
+  /// No description provided for @programActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This change could not be completed. Try again.'**
+  String get programActionFailed;
+
+  /// No description provided for @programOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {name}'**
+  String programOptions(Object name);
+
+  /// No description provided for @archiveProgramTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive “{name}”?'**
+  String archiveProgramTitle(Object name);
+
+  /// No description provided for @archiveProgramBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts and history will not be deleted, and you can restore the program later.'**
+  String get archiveProgramBody;
+
+  /// No description provided for @activeProgramArchiveBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate another program first; the active program cannot be archived.'**
+  String get activeProgramArchiveBlocked;
+
+  /// No description provided for @activeSessionProgramGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'A workout is in progress. Finish or cancel it before changing programs.'**
+  String get activeSessionProgramGuard;
+
+  /// No description provided for @goToActiveWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to active workout'**
+  String get goToActiveWorkout;
+
+  /// No description provided for @emptyActiveProgramTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The active program is empty'**
+  String get emptyActiveProgramTitle;
+
+  /// No description provided for @emptyActiveProgramBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the first workout so it is ready to start from Home.'**
+  String get emptyActiveProgramBody;
+
+  /// No description provided for @editActiveProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit program workouts'**
+  String get editActiveProgram;
+
+  /// No description provided for @restoreNameConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a name that is not already used before restoring this program.'**
+  String get restoreNameConflict;
+
+  /// No description provided for @programCardSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Program {name}, {status}, {count} workouts'**
+  String programCardSemantic(Object count, Object name, Object status);
+
   /// No description provided for @programReorderHint.
   ///
   /// In en, this message translates to:

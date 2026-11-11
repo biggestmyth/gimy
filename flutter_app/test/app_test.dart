@@ -125,6 +125,8 @@ void main() {
     expect(c.state.settings.restEnabled, false);
     await tester.tap(find.text('Training program'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('program-card-personal-program')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('1. Workout a'));
     await tester.pumpAndSettle();
     await tester.enterText(input('Workout name'), 'Leg strength');

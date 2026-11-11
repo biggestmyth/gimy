@@ -6,6 +6,7 @@ import '../../core/localization.dart';
 import '../../core/models.dart';
 import '../../core/widgets.dart';
 import '../../l10n/l10n.dart';
+import '../program/program_page.dart';
 import '../workout_session/session_page.dart';
 
 class HomeTourTargets {
@@ -82,7 +83,10 @@ class HomePage extends StatelessWidget {
     final l10n = context.l10n;
     final numbers = context.numbers;
     final draft = controller.state.draft;
-    final next = controller.suggested!;
+    final next = controller.suggested;
+    if (draft == null && next == null) {
+      return _EmptyActiveProgram(controller: controller);
+    }
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
@@ -128,7 +132,7 @@ class HomePage extends StatelessWidget {
                       ),
                       const SizedBox(height: 18),
                       Text(
-                        draft?.workoutName ?? next.name,
+                        draft?.workoutName ?? next!.name,
                         style: Theme.of(context).textTheme.displaySmall
                             ?.copyWith(fontSize: 40, height: 1.06),
                       ),
@@ -136,7 +140,7 @@ class HomePage extends StatelessWidget {
                       Text(
                         draft == null
                             ? l10n.workoutExerciseSetCount(
-                                numbers.integer(next.exercises.length),
+                                numbers.integer(next!.exercises.length),
                                 numbers.integer(
                                   next.exercises.fold<int>(
                                     0,
@@ -155,7 +159,7 @@ class HomePage extends StatelessWidget {
                         var i = 0;
                         i <
                             (draft == null
-                                ? next.exercises.length
+                                ? next!.exercises.length
                                 : draft.exercises.length);
                         i++
                       )
@@ -176,7 +180,7 @@ class HomePage extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   draft == null
-                                      ? next.exercises[i].name
+                                      ? next!.exercises[i].name
                                       : draft.exercises[i].exercise.name,
                                   style: Theme.of(context).textTheme.bodyLarge,
                                 ),
@@ -198,7 +202,7 @@ class HomePage extends StatelessWidget {
                             ? null
                             : () => draft != null
                                   ? open(context)
-                                  : start(context, next, true),
+                                  : start(context, next!, true),
                         child: Text(
                           draft != null
                               ? draft.readyToFinish
@@ -270,4 +274,79 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EmptyActiveProgram extends StatelessWidget {
+  const _EmptyActiveProgram({required this.controller});
+
+  final GimyController controller;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              GlassSurface(
+                key: const Key('empty-active-program'),
+                strong: true,
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.fitness_center_rounded,
+                      size: 48,
+                      color: context.tokens.primary,
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      context.l10n.emptyActiveProgramTitle,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      controller.state.activeProgram.name,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: context.tokens.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.l10n.emptyActiveProgramBody,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: context.tokens.muted, height: 1.55),
+                    ),
+                    const SizedBox(height: 24),
+                    FilledButton.icon(
+                      onPressed: controller.busy
+                          ? null
+                          : () => Navigator.push(
+                              context,
+                              GimyPageRoute<void>(
+                                builder: (_) =>
+                                    ProgramPage(controller: controller),
+                              ),
+                            ),
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(context.l10n.editActiveProgram),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

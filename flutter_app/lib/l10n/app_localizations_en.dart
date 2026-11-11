@@ -557,6 +557,141 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trainingProgram => 'Training program';
 
   @override
+  String get trainingPrograms => 'Training programs';
+
+  @override
+  String get trainingProgramsHint =>
+      'The active program is used on Home and when starting a workout. Each program keeps its own order.';
+
+  @override
+  String get newProgram => 'New program';
+
+  @override
+  String get programName => 'Program name';
+
+  @override
+  String get programNameHint => 'For example, Strength program';
+
+  @override
+  String get enterProgramName => 'Enter a program name.';
+
+  @override
+  String get programNameTooLong =>
+      'The program name must be 60 characters or fewer.';
+
+  @override
+  String get duplicateProgramName => 'A program with this name already exists.';
+
+  @override
+  String get createProgram => 'Create program';
+
+  @override
+  String get renameProgram => 'Rename program';
+
+  @override
+  String get activateProgram => 'Make this program active';
+
+  @override
+  String get archiveProgram => 'Archive program';
+
+  @override
+  String get restoreProgram => 'Restore program';
+
+  @override
+  String get activeProgram => 'Active';
+
+  @override
+  String get archivedProgram => 'Archived';
+
+  @override
+  String get archivedPrograms => 'Archived programs';
+
+  @override
+  String get noArchivedPrograms => 'You do not have any archived programs.';
+
+  @override
+  String programsSummary(Object count, Object name) {
+    return '$count programs · Active: $name';
+  }
+
+  @override
+  String programWorkoutSummary(Object count, Object name) {
+    return '$count workouts · Next: $name';
+  }
+
+  @override
+  String programUpdatedAt(Object date) {
+    return 'Last updated: $date';
+  }
+
+  @override
+  String get emptyProgramSummary =>
+      'There are no workouts in this program yet.';
+
+  @override
+  String get programCreated => 'Program created successfully.';
+
+  @override
+  String get programRenamed => 'Program name updated.';
+
+  @override
+  String get programActivated => 'Active program changed.';
+
+  @override
+  String get programArchived => 'Program archived and its data was preserved.';
+
+  @override
+  String get programRestored => 'Program restored.';
+
+  @override
+  String get programActionFailed =>
+      'This change could not be completed. Try again.';
+
+  @override
+  String programOptions(Object name) {
+    return 'Options for $name';
+  }
+
+  @override
+  String archiveProgramTitle(Object name) {
+    return 'Archive “$name”?';
+  }
+
+  @override
+  String get archiveProgramBody =>
+      'Workouts and history will not be deleted, and you can restore the program later.';
+
+  @override
+  String get activeProgramArchiveBlocked =>
+      'Activate another program first; the active program cannot be archived.';
+
+  @override
+  String get activeSessionProgramGuard =>
+      'A workout is in progress. Finish or cancel it before changing programs.';
+
+  @override
+  String get goToActiveWorkout => 'Go to active workout';
+
+  @override
+  String get emptyActiveProgramTitle => 'The active program is empty';
+
+  @override
+  String get emptyActiveProgramBody =>
+      'Add the first workout so it is ready to start from Home.';
+
+  @override
+  String get editActiveProgram => 'Edit program workouts';
+
+  @override
+  String get restoreNameConflict =>
+      'Choose a name that is not already used before restoring this program.';
+
+  @override
+  String programCardSemantic(Object count, Object name, Object status) {
+    return 'Program $name, $status, $count workouts';
+  }
+
+  @override
   String get programReorderHint =>
       'Drag to set your rotation. Tap a workout to edit its exercises.';
 

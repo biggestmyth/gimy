@@ -5,7 +5,7 @@ import '../../core/design_system.dart';
 import '../../core/localization.dart';
 import '../../core/widgets.dart';
 import '../../l10n/l10n.dart';
-import '../program/program_page.dart';
+import '../program/program_catalog_page.dart';
 import 'rest_duration.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -52,6 +52,9 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = controller.state.settings;
     final active = controller.state.draft != null;
+    final availablePrograms = controller.state.programs
+        .where((program) => !program.archived)
+        .length;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -73,21 +76,23 @@ class SettingsPage extends StatelessWidget {
                 title: Text(context.l10n.trainingProgram),
                 subtitle: Text(
                   active
-                      ? context.l10n.finishActiveToEdit
-                      : context.l10n.programSummary(
-                          context.numbers.integer(
-                            controller.state.workouts.length,
-                          ),
+                      ? context.l10n.activeSessionProgramGuard
+                      : context.l10n.programsSummary(
+                          context.numbers.integer(availablePrograms),
+                          controller.state.activeProgram.name,
                         ),
                 ),
                 trailing: const Icon(Icons.chevron_left_rounded),
-                enabled: !active && !controller.busy,
-                onTap: () => Navigator.push(
-                  context,
-                  GimyPageRoute(
-                    builder: (_) => ProgramPage(controller: controller),
-                  ),
-                ),
+                enabled: !controller.busy,
+                onTap: controller.busy
+                    ? null
+                    : () => Navigator.push(
+                        context,
+                        GimyPageRoute(
+                          builder: (_) =>
+                              ProgramCatalogPage(controller: controller),
+                        ),
+                      ),
               ),
               const Divider(height: 1),
               ListTile(

@@ -242,6 +242,8 @@ void main() {
     await tester.pumpWidget(localized(SettingsPage(controller: controller)));
     await tester.tap(find.text('برنامه تمرینی'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('program-card-personal-program')));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('program-transfer')));
     await tester.pumpAndSettle();

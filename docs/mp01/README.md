@@ -18,15 +18,30 @@ Gimy به مدل چندبرنامه‌ای است، بدون از‌دست‌ر�
 
 ## تصمیم اجرایی
 
-- وضعیت: `Accepted for implementation`
+- وضعیت: `Implementation in progress — UX Gate passed`
 - baseline: `safe-stable-v2.7.3`
-- نسخه دیتابیس فعلی: `9`
+- نسخه دیتابیس فعلی: `10`
 - نسخه هدف دیتابیس: `10`
 - نسخه Backup فعلی: `1`
 - نسخه Backup هدف: `2`
 - برنامه جدید در R1 به‌صورت **خالی** ساخته می‌شود؛ Copy در scope آینده است.
 - برنامه فعال یا تنها برنامه موجود آرشیو نمی‌شود.
 - هنگام وجود جلسه فعال، تغییر برنامه فعال و تغییر ساختاری برنامه مسدود است.
+
+## وضعیت اجرا
+
+| Gate | وضعیت | شواهد |
+| --- | --- | --- |
+| Contract | پاس | PRD، ADR، Story Map و QA Plan |
+| Persistence | پاس | schema 10، migration و storage tests |
+| Domain | پاس | controller guards، rotation و program snapshot tests |
+| UX | پاس | کاتالوگ برنامه‌ها، ساخت/تغییر نام/فعال‌سازی/آرشیو/بازیابی و widget tests |
+| Transfer | در انتظار | JSON/CSV v2 و legacy fallback در اسپرینت بعدی |
+| Release | در انتظار | device acceptance، نسخه‌گذاری و baseline امن جدید |
+
+در UX Gate، مسیر `تنظیمات ← برنامه تمرینی` به کاتالوگ چندبرنامه‌ای متصل شده
+است. برنامه فعال ابتدا نمایش داده می‌شود، جلسه فعال mutationها را مسدود می‌کند و
+برنامه فعال خالی بدون بازگشت اشتباه به onboarding در خانه مدیریت می‌شود.
 
 ## Gate پایان بسته
 
