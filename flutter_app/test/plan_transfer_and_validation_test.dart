@@ -373,8 +373,11 @@ void main() {
     expect(find.text('۱', findRichText: true), findsWidgets);
     await tester.tap(find.byKey(const Key('merge-backup')));
     await tester.pumpAndSettle();
-    expect(controller.state.workouts, hasLength(2));
-    expect(controller.state.workouts.last.id, 'incoming');
+    expect(controller.state.programs, hasLength(2));
+    expect(
+      controller.state.programs.expand((program) => program.workouts).last.id,
+      'incoming',
+    );
   });
 
   testWidgets(

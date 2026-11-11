@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_controller.dart';
+import '../../core/backup.dart';
+import '../../core/backup_transfer.dart';
 import '../../core/design_system.dart';
 import '../../core/localization.dart';
 import '../../core/models.dart';
@@ -240,7 +242,21 @@ class ProgramCatalogPage extends StatelessWidget {
             ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
       return Scaffold(
         key: const Key('program-catalog-page'),
-        appBar: AppBar(title: Text(context.l10n.trainingPrograms)),
+        appBar: AppBar(
+          title: Text(context.l10n.trainingPrograms),
+          actions: [
+            IconButton(
+              key: const Key('program-catalog-transfer'),
+              tooltip: context.l10n.transferData,
+              onPressed: controller.busy
+                  ? null
+                  : () =>
+                        BackupTransferFlow(controller: controller)
+                            .showActions(context, scope: BackupScope.plan),
+              icon: const Icon(Icons.ios_share_rounded),
+            ),
+          ],
+        ),
         floatingActionButton: FloatingActionButton.extended(
           key: const Key('new-program-fab'),
           onPressed: controller.busy ? null : () => _editName(context),

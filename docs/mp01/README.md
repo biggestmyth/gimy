@@ -18,11 +18,11 @@ Gimy به مدل چندبرنامه‌ای است، بدون از‌دست‌ر�
 
 ## تصمیم اجرایی
 
-- وضعیت: `Implementation in progress — UX Gate passed`
+- وضعیت: `Implementation in progress — Transfer Gate passed`
 - baseline: `safe-stable-v2.7.3`
 - نسخه دیتابیس فعلی: `10`
 - نسخه هدف دیتابیس: `10`
-- نسخه Backup فعلی: `1`
+- نسخه Backup فعلی: `2`
 - نسخه Backup هدف: `2`
 - برنامه جدید در R1 به‌صورت **خالی** ساخته می‌شود؛ Copy در scope آینده است.
 - برنامه فعال یا تنها برنامه موجود آرشیو نمی‌شود.
@@ -36,12 +36,18 @@ Gimy به مدل چندبرنامه‌ای است، بدون از‌دست‌ر�
 | Persistence | پاس | schema 10، migration و storage tests |
 | Domain | پاس | controller guards، rotation و program snapshot tests |
 | UX | پاس | کاتالوگ برنامه‌ها، ساخت/تغییر نام/فعال‌سازی/آرشیو/بازیابی و widget tests |
-| Transfer | در انتظار | JSON/CSV v2 و legacy fallback در اسپرینت بعدی |
+| Transfer | پاس | JSON/CSV v2، remap برخوردها، import تکرارپذیر و fallback نسخه‌های قدیمی |
 | Release | در انتظار | device acceptance، نسخه‌گذاری و baseline امن جدید |
 
 در UX Gate، مسیر `تنظیمات ← برنامه تمرینی` به کاتالوگ چندبرنامه‌ای متصل شده
 است. برنامه فعال ابتدا نمایش داده می‌شود، جلسه فعال mutationها را مسدود می‌کند و
 برنامه فعال خالی بدون بازگشت اشتباه به onboarding در خانه مدیریت می‌شود.
+
+در Transfer Gate، خروجی برنامه‌ها همه موجودیت‌های `TrainingProgram`، برنامه
+فعال، rotation، وضعیت آرشیو و metadata را حفظ می‌کند. ورودی نسخه ۲ در حالت merge
+هیچ رکورد موجودی را overwrite نمی‌کند و برخورد شناسه/نام را remap می‌کند؛ حالت
+replace نیز تاریخچه و تنظیمات دستگاه را نگه می‌دارد. فایل‌های JSON نسخه ۱ و CSV
+تک‌برنامه‌ای قبلی به یک برنامه پیش‌فرض migrate می‌شوند.
 
 ## Gate پایان بسته
 

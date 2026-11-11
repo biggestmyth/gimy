@@ -169,9 +169,14 @@ class BackupTransferFlow {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (preview.scope.includesPlan)
+                  _PreviewRow(
+                    label: context.l10n.backupProgramCountLabel,
+                    value: context.numbers.integer(preview.programCount),
+                  ),
                 _PreviewRow(
                   label: context.l10n.backupWorkoutCountLabel,
-                  value: context.numbers.integer(preview.workouts.length),
+                  value: context.numbers.integer(preview.workoutCount),
                 ),
                 _PreviewRow(
                   label: context.l10n.backupExerciseCountLabel,

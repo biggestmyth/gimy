@@ -5,6 +5,17 @@ import 'localization.dart';
 import 'models.dart';
 
 const planCsvHeaders = <String>[
+  'ترتیب برنامه',
+  'شناسه برنامه',
+  'شناسه مالک',
+  'نام برنامه',
+  'برنامه فعال',
+  'آرشیوشده در',
+  'ترتیب بعدی',
+  'منشأ برنامه',
+  'بازبینی برنامه',
+  'ایجاد برنامه',
+  'به‌روزرسانی برنامه',
   'ترتیب',
   'نام تمرین',
   'ترتیب حرکت',
@@ -26,6 +37,8 @@ const planCsvHeaders = <String>[
 
 const historyCsvHeaders = <String>[
   'تاریخ',
+  'شناسه برنامه',
+  'نام برنامه',
   'نام تمرین',
   'نام حرکت',
   'نوع حرکت',
@@ -48,6 +61,30 @@ const historyCsvHeaders = <String>[
   'مراحل',
 ];
 
+const _legacyPlanRequiredHeaders = <String>[
+  'ترتیب',
+  'نام تمرین',
+  'ترتیب حرکت',
+  'نام حرکت',
+  'نوع حرکت',
+  'تعداد ست',
+  'تکرار',
+  'وزن',
+  'زمان',
+];
+
+const _historyRequiredHeaders = <String>[
+  'تاریخ',
+  'نام تمرین',
+  'نام حرکت',
+  'نوع حرکت',
+  'شماره ست',
+  'تکرار',
+  'وزن',
+  'زمان',
+  'وضعیت',
+];
+
 String encodeCsvBackup(LocalState state, BackupScope scope) {
   if (scope == BackupScope.all) throw const BackupException('scope');
   final rows = <List<Object?>>[
@@ -55,40 +92,76 @@ String encodeCsvBackup(LocalState state, BackupScope scope) {
   ];
   if (scope == BackupScope.plan) {
     for (
-      var workoutIndex = 0;
-      workoutIndex < state.workouts.length;
-      workoutIndex++
+      var programIndex = 0;
+      programIndex < state.programs.length;
+      programIndex++
     ) {
-      final workout = state.workouts[workoutIndex];
+      final program = state.programs[programIndex];
+      final programCells = <Object?>[
+        programIndex + 1,
+        program.id,
+        program.ownerId,
+        program.name,
+        program.id == state.activeProgramId ? 'بله' : 'خیر',
+        program.archivedAt?.toUtc().toIso8601String() ?? '',
+        program.normalizedNextWorkoutIndex,
+        program.source.name,
+        program.revision,
+        program.createdAt.toUtc().toIso8601String(),
+        program.updatedAt.toUtc().toIso8601String(),
+      ];
+      if (program.workouts.isEmpty) {
+        rows.add([...programCells, ...List.filled(17, '')]);
+        continue;
+      }
       for (
-        var exerciseIndex = 0;
-        exerciseIndex < workout.exercises.length;
-        exerciseIndex++
+        var workoutIndex = 0;
+        workoutIndex < program.workouts.length;
+        workoutIndex++
       ) {
-        final exercise = workout.exercises[exerciseIndex];
-        rows.add([
-          workoutIndex + 1,
-          workout.name,
-          exerciseIndex + 1,
-          exercise.name,
-          _exerciseTypeLabel(exercise.exerciseType),
-          exercise.sets,
-          exercise.reps,
-          _number(exercise.weight),
-          exercise.defaultDurationSeconds ?? '',
-          exercise.pyramidEnabled ? 'بله' : 'خیر',
-          exercise.dropSetEnabled ? 'بله' : 'خیر',
-          exercise.dropCount,
-          workout.id,
-          exercise.id,
-          exercise.superSetId ?? '',
-          exercise.superSetName ?? '',
-          exercise.setTemplates.isEmpty
-              ? ''
-              : jsonEncode(
-                  exercise.setTemplates.map((item) => item.toJson()).toList(),
-                ),
-        ]);
+        final workout = program.workouts[workoutIndex];
+        if (workout.exercises.isEmpty) {
+          rows.add([
+            ...programCells,
+            workoutIndex + 1,
+            workout.name,
+            ...List.filled(10, ''),
+            workout.id,
+            ...List.filled(4, ''),
+          ]);
+          continue;
+        }
+        for (
+          var exerciseIndex = 0;
+          exerciseIndex < workout.exercises.length;
+          exerciseIndex++
+        ) {
+          final exercise = workout.exercises[exerciseIndex];
+          rows.add([
+            ...programCells,
+            workoutIndex + 1,
+            workout.name,
+            exerciseIndex + 1,
+            exercise.name,
+            _exerciseTypeLabel(exercise.exerciseType),
+            exercise.sets,
+            exercise.reps,
+            _number(exercise.weight),
+            exercise.defaultDurationSeconds ?? '',
+            exercise.pyramidEnabled ? 'بله' : 'خیر',
+            exercise.dropSetEnabled ? 'بله' : 'خیر',
+            exercise.dropCount,
+            workout.id,
+            exercise.id,
+            exercise.superSetId ?? '',
+            exercise.superSetName ?? '',
+            exercise.setTemplates.isEmpty
+                ? ''
+                : jsonEncode(
+                    exercise.setTemplates.map((item) => item.toJson()).toList(),
+                  ),
+          ]);
+        }
       }
     }
   } else {
@@ -109,6 +182,8 @@ String encodeCsvBackup(LocalState state, BackupScope scope) {
               : 'تکمیل‌شده';
           rows.add([
             session.startedAt.toIso8601String(),
+            session.programId,
+            session.programName,
             session.workoutName,
             log.exercise.name,
             _exerciseTypeLabel(log.exercise.exerciseType),
@@ -160,9 +235,120 @@ BackupData decodeCsvBackup(String source) {
     return _decodeHistory(rows, headers, source);
   }
   if (headers.contains('ترتیب') && headers.contains('تعداد ست')) {
+    if (headers.contains('شناسه برنامه') && headers.contains('نام برنامه')) {
+      return _decodePlanV2(rows, headers, source);
+    }
     return _decodePlan(rows, headers, source);
   }
   throw const BackupException('csvHeaders', row: 1);
+}
+
+BackupData _decodePlanV2(
+  List<List<String>> rows,
+  List<String> headers,
+  String source,
+) {
+  _requireHeaders(headers, planCsvHeaders, 1);
+  final programs = <int, _PlanProgramDraft>{};
+  for (var index = 1; index < rows.length; index++) {
+    if (rows[index].every((cell) => cell.trim().isEmpty)) continue;
+    final rowNumber = index + 1;
+    final row = _CsvRow(headers, rows[index], rowNumber);
+    try {
+      final programOrder = row.integer('ترتیب برنامه', min: 1);
+      final programId = row.required('شناسه برنامه');
+      final ownerId = row.required('شناسه مالک');
+      final programName = row.required('نام برنامه');
+      final archivedAt = row.optional('آرشیوشده در').isEmpty
+          ? null
+          : DateTime.tryParse(row.optional('آرشیوشده در'))?.toUtc();
+      if (row.optional('آرشیوشده در').isNotEmpty && archivedAt == null) {
+        throw const FormatException();
+      }
+      final sourceValue = ProgramSource.values.firstWhere(
+        (value) => value.name == row.required('منشأ برنامه'),
+        orElse: () => throw const FormatException(),
+      );
+      final createdAt = DateTime.tryParse(row.required('ایجاد برنامه'))
+          ?.toUtc();
+      final updatedAt = DateTime.tryParse(row.required('به‌روزرسانی برنامه'))
+          ?.toUtc();
+      if (createdAt == null || updatedAt == null) {
+        throw const FormatException();
+      }
+      final draft = programs.putIfAbsent(
+        programOrder,
+        () => _PlanProgramDraft(
+          id: programId,
+          ownerId: ownerId,
+          name: programName,
+          active: row.boolean('برنامه فعال'),
+          archivedAt: archivedAt,
+          nextWorkoutIndex: row.integer('ترتیب بعدی', min: 0),
+          source: sourceValue,
+          revision: row.integer('بازبینی برنامه', min: 1),
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+        ),
+      );
+      if (!draft.matches(
+        id: programId,
+        ownerId: ownerId,
+        name: programName,
+        active: row.boolean('برنامه فعال'),
+        archivedAt: archivedAt,
+        nextWorkoutIndex: row.integer('ترتیب بعدی', min: 0),
+        source: sourceValue,
+        revision: row.integer('بازبینی برنامه', min: 1),
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      )) {
+        throw const FormatException();
+      }
+
+      if (row.optional('نام تمرین').isEmpty &&
+          row.optional('شناسه تمرین').isEmpty) {
+        continue;
+      }
+      final workoutOrder = row.integer('ترتیب', min: 1);
+      final workoutId = row.required('شناسه تمرین');
+      final workoutName = row.required('نام تمرین');
+      final workout = draft.workouts.putIfAbsent(
+        workoutOrder,
+        () => _PlanWorkoutDraft(id: workoutId, name: workoutName),
+      );
+      if (workout.id != workoutId || workout.name != workoutName) {
+        throw const FormatException();
+      }
+      if (row.optional('نام حرکت').isEmpty &&
+          row.optional('شناسه حرکت').isEmpty) {
+        continue;
+      }
+      final exerciseOrder = row.integer('ترتیب حرکت', min: 1);
+      if (workout.exercises.containsKey(exerciseOrder)) {
+        throw const FormatException();
+      }
+      workout.exercises[exerciseOrder] = _exerciseFromCsv(row, rowNumber);
+    } on BackupException {
+      rethrow;
+    } catch (_) {
+      throw BackupException('csvValue', row: rowNumber);
+    }
+  }
+
+  final entries = programs.entries.toList()
+    ..sort((a, b) => a.key.compareTo(b.key));
+  final decodedPrograms = [for (final entry in entries) entry.value.build()];
+  final active = entries.where((entry) => entry.value.active).toList();
+  final result = BackupData(
+    scope: BackupScope.plan,
+    programs: decodedPrograms,
+    activeProgramId: active.length == 1 ? active.single.value.id : null,
+    history: const [],
+    fileSizeBytes: utf8.encode(source).length,
+  );
+  validateBackupData(result);
+  return result;
 }
 
 BackupData _decodePlan(
@@ -170,7 +356,7 @@ BackupData _decodePlan(
   List<String> headers,
   String source,
 ) {
-  _requireHeaders(headers, planCsvHeaders.take(9), 1);
+  _requireHeaders(headers, _legacyPlanRequiredHeaders, 1);
   final workouts = <int, _PlanDraft>{};
   for (var index = 1; index < rows.length; index++) {
     if (rows[index].every((cell) => cell.trim().isEmpty)) continue;
@@ -250,12 +436,40 @@ BackupData _decodePlan(
   );
 }
 
+ProgramExercise _exerciseFromCsv(_CsvRow row, int rowNumber) {
+  final type = _parseExerciseType(row.required('نوع حرکت'));
+  final sets = row.integer('تعداد ست', min: 1, max: 30);
+  final reps = row.integer('تکرار', min: 1, max: 100);
+  final weight = row.decimal('وزن', min: 0, max: 500);
+  final duration = row.optionalInteger('زمان', min: 1, max: 86400);
+  final templates = _templates(row.optional('الگوی ست‌ها'), rowNumber);
+  final exercise = ProgramExercise(
+    id: row.required('شناسه حرکت'),
+    name: row.required('نام حرکت'),
+    sets: type == ExerciseType.durationOnly ? 1 : sets,
+    reps: type == ExerciseType.standard ? reps : 1,
+    weight: type == ExerciseType.standard ? weight : 0,
+    exerciseType: type,
+    defaultDurationSeconds: type == ExerciseType.standard ? null : duration,
+    superSetId: _nullIfEmpty(row.optional('شناسه سوپرست')),
+    superSetName: _nullIfEmpty(row.optional('نام سوپرست')),
+    dropSetEnabled: type == ExerciseType.standard && row.boolean('دراپ ست'),
+    dropCount: type == ExerciseType.standard
+        ? row.optionalInteger('تعداد دراپ', min: 0, max: 100) ?? 0
+        : 0,
+    pyramidEnabled: type == ExerciseType.standard && row.boolean('وزن هرمی'),
+    setTemplates: type == ExerciseType.standard ? templates : const [],
+  );
+  if (!exercise.valid) throw const FormatException();
+  return exercise;
+}
+
 BackupData _decodeHistory(
   List<List<String>> rows,
   List<String> headers,
   String source,
 ) {
-  _requireHeaders(headers, historyCsvHeaders.take(9), 1);
+  _requireHeaders(headers, _historyRequiredHeaders, 1);
   final sessions = <String, _HistorySessionDraft>{};
   for (var index = 1; index < rows.length; index++) {
     if (rows[index].every((cell) => cell.trim().isEmpty)) continue;
@@ -269,6 +483,12 @@ BackupData _decodeHistory(
       );
       if (started == null) throw const FormatException();
       final workoutName = row.required('نام تمرین');
+      final programId = row.optional('شناسه برنامه').isEmpty
+          ? 'personal-program'
+          : row.optional('شناسه برنامه');
+      final programName = row.optional('نام برنامه').isEmpty
+          ? 'برنامه اصلی'
+          : row.optional('نام برنامه');
       final rawSessionId = row.optional('شناسه جلسه');
       final sessionKey = rawSessionId.isEmpty
           ? '${started.toIso8601String()}|$workoutName'
@@ -280,6 +500,8 @@ BackupData _decodeHistory(
         sessionKey,
         () => _HistorySessionDraft(
           id: rawSessionId.isEmpty ? newId() : rawSessionId,
+          programId: programId,
+          programName: programName,
           workoutId: row.optional('شناسه تمرین').isEmpty
               ? newId()
               : row.optional('شناسه تمرین'),
@@ -288,7 +510,10 @@ BackupData _decodeHistory(
           finishedAt: finished ?? completedAt,
         ),
       );
-      if (session.workoutName != workoutName || session.startedAt != started) {
+      if (session.workoutName != workoutName ||
+          session.startedAt != started ||
+          session.programId != programId ||
+          session.programName != programName) {
         throw const FormatException();
       }
       if (finished != null && finished.isAfter(session.finishedAt)) {
@@ -398,6 +623,8 @@ BackupData _decodeHistory(
     history.add(
       WorkoutSession(
         id: session.id,
+        programId: session.programId,
+        programName: session.programName,
         workoutId: session.workoutId,
         workoutName: session.workoutName,
         startedAt: session.startedAt,
@@ -424,15 +651,104 @@ class _PlanDraft {
   final exercises = <int, ProgramExercise>{};
 }
 
+class _PlanProgramDraft {
+  _PlanProgramDraft({
+    required this.id,
+    required this.ownerId,
+    required this.name,
+    required this.active,
+    required this.archivedAt,
+    required this.nextWorkoutIndex,
+    required this.source,
+    required this.revision,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String ownerId;
+  final String name;
+  final bool active;
+  final DateTime? archivedAt;
+  final int nextWorkoutIndex;
+  final ProgramSource source;
+  final int revision;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final workouts = <int, _PlanWorkoutDraft>{};
+
+  bool matches({
+    required String id,
+    required String ownerId,
+    required String name,
+    required bool active,
+    required DateTime? archivedAt,
+    required int nextWorkoutIndex,
+    required ProgramSource source,
+    required int revision,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+  }) =>
+      this.id == id &&
+      this.ownerId == ownerId &&
+      this.name == name &&
+      this.active == active &&
+      this.archivedAt == archivedAt &&
+      this.nextWorkoutIndex == nextWorkoutIndex &&
+      this.source == source &&
+      this.revision == revision &&
+      this.createdAt == createdAt &&
+      this.updatedAt == updatedAt;
+
+  TrainingProgram build() {
+    final entries = workouts.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return TrainingProgram(
+      id: id,
+      ownerId: ownerId,
+      name: name,
+      workouts: entries.map((entry) => entry.value.build()).toList(),
+      nextWorkoutIndex: nextWorkoutIndex,
+      archivedAt: archivedAt,
+      source: source,
+      revision: revision,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
+}
+
+class _PlanWorkoutDraft {
+  _PlanWorkoutDraft({required this.id, required this.name});
+
+  final String id;
+  final String name;
+  final exercises = <int, ProgramExercise>{};
+
+  Workout build() {
+    final entries = exercises.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    return Workout(
+      id: id,
+      name: name,
+      exercises: entries.map((entry) => entry.value).toList(),
+    );
+  }
+}
+
 class _HistorySessionDraft {
   _HistorySessionDraft({
     required this.id,
+    required this.programId,
+    required this.programName,
     required this.workoutId,
     required this.workoutName,
     required this.startedAt,
     required this.finishedAt,
   });
   final String id;
+  final String programId;
+  final String programName;
   final String workoutId;
   final String workoutName;
   final DateTime startedAt;

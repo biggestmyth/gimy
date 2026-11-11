@@ -1221,10 +1221,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importData => 'Import';
 
   @override
-  String get exportPlan => 'Export training plan';
+  String get exportPlan => 'Export training programs';
 
   @override
-  String get importPlan => 'Import training plan';
+  String get importPlan => 'Import training programs';
 
   @override
   String get exportHistory => 'Export history';
@@ -1298,7 +1298,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importGuideBody =>
-      'Choose a plan or history CSV with Gimy\'s Persian headers. UTF-8 is expected. Legacy JSON backup files are detected and remain supported.';
+      'Choose a programs or history CSV with Gimy\'s Persian headers. UTF-8 is expected. Legacy JSON and CSV backups are detected automatically.';
 
   @override
   String get importFieldsGuide =>
@@ -1335,6 +1335,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupWorkoutCountLabel => 'Workouts';
 
   @override
+  String get backupProgramCountLabel => 'Programs';
+
+  @override
   String get backupExerciseCountLabel => 'Exercises';
 
   @override
@@ -1356,7 +1359,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get replacePlanBody =>
-      'Your current plan will be replaced. History and settings stay unchanged. Rotation is adjusted to the new plan.';
+      'All current training programs will be replaced. Device history and preferences stay unchanged, and the imported active program is selected.';
 
   @override
   String get replaceHistoryBody =>

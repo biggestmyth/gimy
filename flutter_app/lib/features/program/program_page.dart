@@ -5,7 +5,6 @@ import '../../core/backup.dart';
 import '../../core/backup_transfer.dart';
 import '../../core/design_system.dart';
 import '../../core/localization.dart';
-import '../../core/models.dart';
 import '../../core/widgets.dart';
 import '../../l10n/l10n.dart';
 import 'program_comparison.dart';
@@ -106,11 +105,6 @@ class _ProgramPageState extends State<ProgramPage> {
                           .showActions(
                             context,
                             scope: BackupScope.plan,
-                            exportState: LocalState(
-                              workouts: workouts,
-                              settings: widget.controller.state.settings,
-                              history: widget.controller.state.history,
-                            ),
                             onImported: () {
                               if (!mounted) return;
                               setState(() {

@@ -66,7 +66,8 @@ void main() {
     final decoded = decodeBackup(encoded);
 
     expect(encoded, contains('"format": "gimy_backup"'));
-    expect(encoded, contains('"databaseSchemaVersion": 9'));
+    expect(encoded, contains('"databaseSchemaVersion": 10'));
+    expect(encoded, contains('"formatVersion": 2'));
     expect(
       decoded.workouts.single.exercises.single.exerciseType,
       ExerciseType.setsAndDuration,
@@ -132,11 +133,16 @@ void main() {
 
     final first = resolveImport(current, incoming, ImportMode.merge);
     final second = resolveImport(first.state, incoming, ImportMode.merge);
-    expect(first.workoutsAdded, 1);
+    expect(first.programsAdded, 1);
+    expect(first.workoutsAdded, 2);
     expect(first.sessionsAdded, 1);
     expect(second.workoutsAdded, 0);
     expect(second.sessionsAdded, 0);
-    expect(second.state.workouts, hasLength(2));
+    expect(second.state.programs, hasLength(2));
+    expect(
+      second.state.programs.expand((program) => program.workouts),
+      hasLength(3),
+    );
     expect(second.state.history, hasLength(1));
 
     final replaced = resolveImport(current, incoming, ImportMode.replace);
@@ -226,10 +232,14 @@ void main() {
       ),
       ImportMode.merge,
     );
-    expect(result.state.workouts, hasLength(2));
-    expect(result.state.workouts.last.id, isNot('same'));
-    expect(result.state.workouts.last.exercises.single.id, isNot('same-0'));
-    expect(result.remapped, 2);
+    expect(result.state.programs, hasLength(2));
+    final importedProgram = result.state.programs.last;
+    expect(importedProgram.workouts.single.id, isNot('same'));
+    expect(
+      importedProgram.workouts.single.exercises.single.id,
+      isNot('same-0'),
+    );
+    expect(result.remapped, 3);
   });
 
   test('SQLite replaces plan and history in one persistent state', () async {

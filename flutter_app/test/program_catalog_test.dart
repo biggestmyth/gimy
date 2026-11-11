@@ -71,6 +71,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('program-card-first')), findsOneWidget);
+    expect(find.byKey(const Key('program-catalog-transfer')), findsOneWidget);
     expect(find.text('فعال'), findsOneWidget);
     expect(find.text('برنامه‌های آرشیوشده'), findsOneWidget);
     expect(find.byKey(const Key('program-card-archived')), findsOneWidget);

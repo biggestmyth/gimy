@@ -35,8 +35,11 @@ storage test و دستگاه واقعی در Release Gate استفاده می‌
 - Trigger: ID یا نام مشترک بین فایل و state فعلی.
 - Blast radius: برنامه موجود یا referenceهای History.
 - Detection: preflight validation و referential integrity assertion.
-- Current mitigation: import preview/confirm فعلی.
-- Gap: remap چندبرنامه‌ای و duplicate policy جدید.
+- Current mitigation: preview/confirm، safety backup پیش از replace، remap قطعی
+  شناسه و نام در merge و تشخیص import تکراری.
+- پوشش: JSON/CSV v2 round-trip، فایل legacy، collision، idempotency و persistence
+  اتمیک در تست خودکار پاس شده‌اند؛ smoke اشتراک فایل روی دستگاه در Release Gate
+  باقی می‌ماند.
 
 ## ۳. Requirement Traceability
 

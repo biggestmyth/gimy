@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'models.dart';
 
 const backupFormat = 'gimy_backup';
-const backupFormatVersion = 1;
-const backupDatabaseSchemaVersion = 9;
+const backupFormatVersion = 2;
+const backupDatabaseSchemaVersion = 10;
 const maxBackupBytes = 10 * 1024 * 1024;
 
 enum BackupScope { plan, history, all }
@@ -23,29 +23,58 @@ class BackupException implements Exception {
 }
 
 class BackupData {
-  const BackupData({
+  BackupData({
     required this.scope,
-    required this.workouts,
+    List<TrainingProgram>? programs,
+    List<Workout>? workouts,
+    String? activeProgramId,
     required this.history,
     this.appVersion = 'unknown',
     this.exportedAt,
     this.fileSizeBytes = 0,
     this.legacyEnvelope = false,
-  });
+  }) : programs = programs ?? _legacyPrograms(scope, workouts ?? const []),
+       activeProgramId =
+           activeProgramId ??
+           _defaultActiveProgramId(
+             programs ?? _legacyPrograms(scope, workouts ?? const []),
+           );
 
   final BackupScope scope;
-  final List<Workout> workouts;
+  final List<TrainingProgram> programs;
+  final String? activeProgramId;
   final List<WorkoutSession> history;
   final String appVersion;
   final DateTime? exportedAt;
   final int fileSizeBytes;
   final bool legacyEnvelope;
+  List<Workout> get workouts =>
+      programs.expand((program) => program.workouts).toList(growable: false);
+  int get programCount => programs.length;
+  int get workoutCount =>
+      programs.fold(0, (count, program) => count + program.workouts.length);
   int get exerciseCount =>
       workouts.fold(0, (sum, workout) => sum + workout.exercises.length);
   bool get isEmpty =>
-      (!scope.includesPlan || workouts.isEmpty) &&
+      (!scope.includesPlan || programs.isEmpty) &&
       (!scope.includesHistory || history.isEmpty);
 }
+
+List<TrainingProgram> _legacyPrograms(
+  BackupScope scope,
+  List<Workout> workouts,
+) => scope.includesPlan && workouts.isNotEmpty
+    ? [
+        TrainingProgram(
+          id: 'personal-program',
+          name: 'برنامه اصلی',
+          workouts: workouts,
+        ),
+      ]
+    : const [];
+
+String? _defaultActiveProgramId(List<TrainingProgram> programs) =>
+    programs.where((program) => !program.archived).firstOrNull?.id;
 
 BackupData narrowBackupScope(BackupData source, BackupScope scope) {
   if (scope == BackupScope.all) return source;
@@ -55,7 +84,8 @@ BackupData narrowBackupScope(BackupData source, BackupScope scope) {
   }
   return BackupData(
     scope: scope,
-    workouts: scope == BackupScope.plan ? source.workouts : const [],
+    programs: scope == BackupScope.plan ? source.programs : const [],
+    activeProgramId: scope == BackupScope.plan ? source.activeProgramId : null,
     history: scope == BackupScope.history ? source.history : const [],
     appVersion: source.appVersion,
     exportedAt: source.exportedAt,
@@ -72,6 +102,7 @@ class ImportResult {
     required this.sessionsAdded,
     required this.skipped,
     required this.remapped,
+    this.programsAdded = 0,
   });
 
   final LocalState state;
@@ -80,6 +111,7 @@ class ImportResult {
   final int sessionsAdded;
   final int skipped;
   final int remapped;
+  final int programsAdded;
 }
 
 String encodeBackup(
@@ -95,8 +127,10 @@ String encodeBackup(
   'exportedAt': (exportedAt ?? DateTime.now()).toUtc().toIso8601String(),
   'scope': scope.name,
   'data': {
-    if (scope.includesPlan)
-      'workouts': state.workouts.map((item) => item.toJson()).toList(),
+    if (scope.includesPlan) ...{
+      'activeProgramId': state.activeProgramId,
+      'programs': state.programs.map((item) => item.toJson()).toList(),
+    },
     if (scope.includesHistory)
       'history': state.history.map((item) => item.toJson()).toList(),
   },
@@ -106,7 +140,7 @@ String encodeEmptyBackupExample({
   required String appVersion,
   DateTime? exportedAt,
 }) => encodeBackup(
-  LocalState(),
+  LocalState(programs: const []),
   scope: BackupScope.all,
   appVersion: appVersion,
   exportedAt: exportedAt,
@@ -131,8 +165,9 @@ BackupData decodeBackup(String source) {
     if (appVersion is! String || appVersion.trim().isEmpty) {
       throw const BackupException('invalid');
     }
-    final legacyEnvelope = root['scope'] == null && root['generatedAt'] != null;
-    final scope = legacyEnvelope
+    final oldEnvelope = root['scope'] == null && root['generatedAt'] != null;
+    final legacyEnvelope = version == 1 || oldEnvelope;
+    final scope = oldEnvelope
         ? BackupScope.all
         : BackupScope.values.firstWhere(
             (item) => item.name == root['scope'],
@@ -145,20 +180,40 @@ BackupData decodeBackup(String source) {
     final rawData = root['data'];
     if (rawData is! Map) throw const BackupException('invalid');
     final data = Map<String, dynamic>.from(rawData);
-    if (scope.includesPlan && data['workouts'] is! List) {
+    if (scope.includesPlan &&
+        (version >= 2
+            ? data['programs'] is! List
+            : data['workouts'] is! List)) {
       throw const BackupException('scope');
     }
     if (scope.includesHistory && data['history'] is! List) {
       throw const BackupException('scope');
     }
-    final workouts = scope.includesPlan
-        ? (data['workouts'] as List)
-              .map(
-                (item) =>
-                    Workout.fromJson(Map<String, dynamic>.from(item as Map)),
-              )
-              .toList(growable: false)
-        : const <Workout>[];
+    final programs = scope.includesPlan
+        ? version >= 2
+              ? (data['programs'] as List)
+                    .map(
+                      (item) => TrainingProgram.fromJson(
+                        Map<String, dynamic>.from(item as Map),
+                      ),
+                    )
+                    .toList(growable: false)
+              : _legacyPrograms(
+                  scope,
+                  (data['workouts'] as List)
+                      .map(
+                        (item) => Workout.fromJson(
+                          Map<String, dynamic>.from(item as Map),
+                        ),
+                      )
+                      .toList(growable: false),
+                )
+        : const <TrainingProgram>[];
+    final activeProgramId = scope.includesPlan
+        ? version >= 2
+              ? data['activeProgramId'] as String?
+              : _defaultActiveProgramId(programs)
+        : null;
     final history = scope.includesHistory
         ? (data['history'] as List)
               .map(
@@ -168,10 +223,11 @@ BackupData decodeBackup(String source) {
               )
               .toList(growable: false)
         : const <WorkoutSession>[];
-    _validate(workouts, history, scope);
+    _validate(programs, history, scope, activeProgramId);
     return BackupData(
       scope: scope,
-      workouts: workouts,
+      programs: programs,
+      activeProgramId: activeProgramId,
       history: history,
       appVersion: appVersion,
       exportedAt: exportedAt.toUtc(),
@@ -186,22 +242,39 @@ BackupData decodeBackup(String source) {
 }
 
 void _validate(
-  List<Workout> workouts,
+  List<TrainingProgram> programs,
   List<WorkoutSession> history,
   BackupScope scope,
+  String? activeProgramId,
 ) {
-  if (scope.includesPlan && workouts.any((item) => !item.valid)) {
+  if (scope.includesPlan && programs.any((item) => !item.valid)) {
     throw const BackupException('invalid');
   }
+  if (scope.includesPlan && programs.isNotEmpty) {
+    final available = programs.where((program) => !program.archived).toList();
+    final normalizedNames = available
+        .map((program) => program.name.trim().toLowerCase())
+        .toList();
+    if (available.isEmpty ||
+        available.where((program) => program.id == activeProgramId).length !=
+            1 ||
+        normalizedNames.toSet().length != normalizedNames.length) {
+      throw const BackupException('invalid');
+    }
+  }
+  final programIds = programs.map((item) => item.id).toList();
+  final workouts = programs.expand((program) => program.workouts).toList();
   final workoutIds = workouts.map((item) => item.id).toList();
   final exerciseIds = workouts
       .expand((item) => item.exercises)
       .map((item) => item.id)
       .toList();
   final sessionIds = history.map((item) => item.id).toList();
-  if (workoutIds.any((id) => id.trim().isEmpty) ||
+  if (programIds.any((id) => id.trim().isEmpty) ||
+      workoutIds.any((id) => id.trim().isEmpty) ||
       exerciseIds.any((id) => id.trim().isEmpty) ||
       sessionIds.any((id) => id.trim().isEmpty) ||
+      programIds.toSet().length != programIds.length ||
       workoutIds.toSet().length != workoutIds.length ||
       exerciseIds.toSet().length != exerciseIds.length ||
       sessionIds.toSet().length != sessionIds.length) {
@@ -232,6 +305,9 @@ void _validate(
     }
   }
 }
+
+void validateBackupData(BackupData data) =>
+    _validate(data.programs, data.history, data.scope, data.activeProgramId);
 
 bool _validSet(SetLog item, ProgramExercise exercise) {
   final stages = item.stages;
@@ -265,27 +341,35 @@ ImportResult resolveImport(
 ) {
   if (incoming.isEmpty) throw const BackupException('empty');
   if (mode == ImportMode.replace) {
-    final workouts = incoming.scope.includesPlan
-        ? incoming.workouts
-        : current.workouts;
+    final programs = incoming.scope.includesPlan
+        ? incoming.programs.map(_asImportedProgram).toList(growable: false)
+        : current.programs;
     final history = incoming.scope.includesHistory
         ? incoming.history
         : current.history;
-    final settings = incoming.scope.includesPlan
-        ? current.settings.copyWith(
-            nextWorkoutIndex: workouts.isEmpty
-                ? 0
-                : current.settings.nextWorkoutIndex % workouts.length,
-          )
-        : current.settings;
+    var settings = current.settings;
+    if (incoming.scope.includesPlan) {
+      final activeId =
+          incoming.activeProgramId ?? _defaultActiveProgramId(programs);
+      if (activeId == null) throw const BackupException('invalid');
+      final active = programs.firstWhere(
+        (program) => program.id == activeId && !program.archived,
+        orElse: () => throw const BackupException('invalid'),
+      );
+      settings = current.settings.copyWith(
+        activeProgramId: active.id,
+        nextWorkoutIndex: active.normalizedNextWorkoutIndex,
+      );
+    }
     return ImportResult(
       state: LocalState(
-        workouts: workouts,
+        programs: programs,
         settings: settings,
         history: history,
       ),
       scope: incoming.scope,
-      workoutsAdded: incoming.scope.includesPlan ? incoming.workouts.length : 0,
+      programsAdded: incoming.scope.includesPlan ? incoming.programs.length : 0,
+      workoutsAdded: incoming.scope.includesPlan ? incoming.workoutCount : 0,
       sessionsAdded: incoming.scope.includesHistory
           ? incoming.history.length
           : 0,
@@ -294,63 +378,119 @@ ImportResult resolveImport(
     );
   }
 
-  final workouts = [...current.workouts];
+  final programs = [...current.programs];
   final history = [...current.history];
-  final workoutById = {for (final item in workouts) item.id: item};
-  final exerciseIds = workouts
+  final programById = {for (final item in programs) item.id: item};
+  final workoutIds = programs
+      .expand((program) => program.workouts)
+      .map((workout) => workout.id)
+      .toSet();
+  final exerciseIds = programs
+      .expand((program) => program.workouts)
       .expand((item) => item.exercises)
       .map((item) => item.id)
       .toSet();
+  final availableNames = programs
+      .where((program) => !program.archived)
+      .map((program) => program.name.trim().toLowerCase())
+      .toSet();
   final sessionById = {for (final item in history) item.id: item};
+  final programIdMap = <String, String>{};
   final workoutIdMap = <String, String>{};
   final exerciseIdMap = <String, String>{};
+  var programsAdded = 0;
   var workoutsAdded = 0;
   var sessionsAdded = 0;
   var skipped = 0;
   var remapped = 0;
 
-  for (final original in incoming.workouts) {
-    final exact = workoutById[original.id];
-    if (exact != null && _sameJson(exact.toJson(), original.toJson())) {
-      skipped++;
+  for (final originalProgram in incoming.programs) {
+    final equivalent = programs
+        .where((candidate) => _sameImportedProgram(candidate, originalProgram))
+        .firstOrNull;
+    if (equivalent != null) {
+      programIdMap[originalProgram.id] = equivalent.id;
+      skipped += originalProgram.workouts.length;
       continue;
     }
-    var workoutId = original.id;
-    if (workoutById.containsKey(workoutId)) {
-      workoutId = newId();
-      workoutIdMap[original.id] = workoutId;
+    var programId = originalProgram.id;
+    if (programById.containsKey(programId)) {
+      programId = newId();
       remapped++;
     }
-    final importedExercises = <ProgramExercise>[];
-    for (final exercise in original.exercises) {
-      var exerciseId = exercise.id;
-      if (exerciseIds.contains(exerciseId)) {
-        exerciseId = newId();
-        exerciseIdMap[exercise.id] = exerciseId;
+    programIdMap[originalProgram.id] = programId;
+    final programName = originalProgram.archived
+        ? originalProgram.name.trim()
+        : _uniqueProgramName(originalProgram.name, availableNames);
+    if (!originalProgram.archived) {
+      availableNames.add(programName.toLowerCase());
+    }
+    final importedWorkouts = <Workout>[];
+    for (final originalWorkout in originalProgram.workouts) {
+      var workoutId = originalWorkout.id;
+      if (workoutIds.contains(workoutId)) {
+        workoutId = newId();
         remapped++;
       }
-      importedExercises.add(
-        _copyExercise(
-          exercise,
-          id: exerciseId,
-          superSetId: exercise.superSetId,
+      workoutIdMap[originalWorkout.id] = workoutId;
+      workoutIds.add(workoutId);
+      final importedExercises = <ProgramExercise>[];
+      for (final exercise in originalWorkout.exercises) {
+        var exerciseId = exercise.id;
+        if (exerciseIds.contains(exerciseId)) {
+          exerciseId = newId();
+          remapped++;
+        }
+        exerciseIdMap[exercise.id] = exerciseId;
+        exerciseIds.add(exerciseId);
+        importedExercises.add(
+          _copyExercise(
+            exercise,
+            id: exerciseId,
+            superSetId: exercise.superSetId,
+          ),
+        );
+      }
+      importedWorkouts.add(
+        Workout(
+          id: workoutId,
+          name: originalWorkout.name,
+          exercises: importedExercises,
         ),
       );
-      exerciseIds.add(exerciseId);
+      workoutsAdded++;
     }
-    final imported = Workout(
-      id: workoutId,
-      name: original.name,
-      exercises: importedExercises,
+    final imported = TrainingProgram(
+      id: programId,
+      ownerId: 'local-user',
+      name: programName,
+      workouts: importedWorkouts,
+      nextWorkoutIndex: originalProgram.normalizedNextWorkoutIndex,
+      archivedAt: originalProgram.archivedAt,
+      source: ProgramSource.imported,
+      revision: originalProgram.revision,
+      createdAt: originalProgram.createdAt,
+      updatedAt: originalProgram.updatedAt,
     );
-    workouts.add(imported);
-    workoutById[workoutId] = imported;
-    workoutsAdded++;
+    programs.add(imported);
+    programById[programId] = imported;
+    programsAdded++;
   }
 
   for (final original in incoming.history) {
+    final mappedProgramId =
+        programIdMap[original.programId] ?? original.programId;
+    final mappedWorkoutId =
+        workoutIdMap[original.workoutId] ?? original.workoutId;
+    final candidate = _copySession(
+      original,
+      id: original.id,
+      programId: mappedProgramId,
+      workoutId: mappedWorkoutId,
+      exerciseIdMap: exerciseIdMap,
+    );
     final exact = sessionById[original.id];
-    if (exact != null && _sameJson(exact.toJson(), original.toJson())) {
+    if (exact != null && _sameJson(exact.toJson(), candidate.toJson())) {
       skipped++;
       continue;
     }
@@ -362,7 +502,8 @@ ImportResult resolveImport(
     final imported = _copySession(
       original,
       id: sessionId,
-      workoutId: workoutIdMap[original.workoutId] ?? original.workoutId,
+      programId: mappedProgramId,
+      workoutId: mappedWorkoutId,
       exerciseIdMap: exerciseIdMap,
     );
     history.add(imported);
@@ -372,7 +513,7 @@ ImportResult resolveImport(
   history.sort((a, b) => b.finishedAt!.compareTo(a.finishedAt!));
   return ImportResult(
     state: LocalState(
-      workouts: workouts,
+      programs: programs,
       settings: current.settings,
       history: history,
     ),
@@ -381,10 +522,74 @@ ImportResult resolveImport(
     sessionsAdded: sessionsAdded,
     skipped: skipped,
     remapped: remapped,
+    programsAdded: programsAdded,
   );
 }
 
+String _uniqueProgramName(String source, Set<String> usedNames) {
+  final base = source.trim();
+  if (!usedNames.contains(base.toLowerCase())) return base;
+  var index = 1;
+  while (true) {
+    final suffix = index == 1 ? 'واردشده' : 'واردشده $index';
+    final separator = ' — ';
+    final maxBaseLength = 60 - separator.length - suffix.length;
+    final candidate =
+        '${base.substring(0, base.length.clamp(0, maxBaseLength))}$separator$suffix';
+    if (!usedNames.contains(candidate.toLowerCase())) return candidate;
+    index++;
+  }
+}
+
 bool _sameJson(Object a, Object b) => jsonEncode(a) == jsonEncode(b);
+
+bool _sameImportedProgram(
+  TrainingProgram candidate,
+  TrainingProgram incoming,
+) =>
+    candidate.ownerId == 'local-user' &&
+    _importedNameMatches(candidate.name, incoming.name) &&
+    candidate.nextWorkoutIndex == incoming.nextWorkoutIndex &&
+    candidate.archivedAt == incoming.archivedAt &&
+    (candidate.source == incoming.source ||
+        candidate.source == ProgramSource.imported) &&
+    candidate.revision == incoming.revision &&
+    candidate.createdAt == incoming.createdAt &&
+    candidate.updatedAt == incoming.updatedAt &&
+    _sameJson(
+      candidate.workouts.map(_workoutContent).toList(),
+      incoming.workouts.map(_workoutContent).toList(),
+    );
+
+bool _importedNameMatches(String candidate, String incoming) {
+  final expected = incoming.trim();
+  final actual = candidate.trim();
+  if (actual == expected) return true;
+  return RegExp('^${RegExp.escape(expected)} — واردشده(?: \\d+)?\$')
+      .hasMatch(actual);
+}
+
+Map<String, Object?> _workoutContent(Workout workout) => {
+  'name': workout.name,
+  'exercises': workout.exercises.map((exercise) {
+    final json = Map<String, dynamic>.from(exercise.toJson());
+    json.remove('id');
+    return json;
+  }).toList(),
+};
+
+TrainingProgram _asImportedProgram(TrainingProgram source) => TrainingProgram(
+  id: source.id,
+  ownerId: 'local-user',
+  name: source.name,
+  workouts: source.workouts,
+  nextWorkoutIndex: source.nextWorkoutIndex,
+  archivedAt: source.archivedAt,
+  source: ProgramSource.imported,
+  revision: source.revision,
+  createdAt: source.createdAt,
+  updatedAt: source.updatedAt,
+);
 
 ProgramExercise _copyExercise(
   ProgramExercise source, {
@@ -409,10 +614,13 @@ ProgramExercise _copyExercise(
 WorkoutSession _copySession(
   WorkoutSession source, {
   required String id,
+  required String programId,
   required String workoutId,
   required Map<String, String> exerciseIdMap,
 }) => WorkoutSession(
   id: id,
+  programId: programId,
+  programName: source.programName,
   workoutId: workoutId,
   workoutName: source.workoutName,
   startedAt: source.startedAt,

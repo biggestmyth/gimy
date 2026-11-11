@@ -1218,10 +1218,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get importData => 'وارد کردن';
 
   @override
-  String get exportPlan => 'خروجی برنامه تمرینی';
+  String get exportPlan => 'خروجی برنامه‌های تمرینی';
 
   @override
-  String get importPlan => 'وارد کردن برنامه تمرینی';
+  String get importPlan => 'وارد کردن برنامه‌های تمرینی';
 
   @override
   String get exportHistory => 'خروجی تاریخچه';
@@ -1298,7 +1298,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get importGuideBody =>
-      'یک فایل CSV پلن یا تاریخچه انتخاب کن. فایل باید UTF-8 و دارای هدرهای فارسی خروجی Gimy باشد. فایل‌های JSON نسخه‌های قبلی نیز به‌طور خودکار پشتیبانی می‌شوند.';
+      'یک فایل CSV برنامه‌ها یا تاریخچه انتخاب کن. فایل باید UTF-8 و دارای هدرهای فارسی خروجی Gimy باشد. فایل‌های JSON و CSV نسخه‌های قبلی نیز خودکار پشتیبانی می‌شوند.';
 
   @override
   String get importFieldsGuide =>
@@ -1335,6 +1335,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get backupWorkoutCountLabel => 'تمرین‌ها';
 
   @override
+  String get backupProgramCountLabel => 'برنامه‌ها';
+
+  @override
   String get backupExerciseCountLabel => 'حرکت‌ها';
 
   @override
@@ -1356,7 +1359,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get replacePlanBody =>
-      'برنامه فعلی جایگزین می‌شود. تاریخچه و تنظیمات حفظ می‌شوند و چرخش با برنامه جدید هماهنگ می‌شود.';
+      'همه برنامه‌های تمرینی فعلی جایگزین می‌شوند. تاریخچه و تنظیمات دستگاه حفظ می‌شوند و برنامه فعال از فایل ورودی انتخاب می‌شود.';
 
   @override
   String get replaceHistoryBody =>

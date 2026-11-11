@@ -2204,13 +2204,13 @@ abstract class AppLocalizations {
   /// No description provided for @exportPlan.
   ///
   /// In en, this message translates to:
-  /// **'Export training plan'**
+  /// **'Export training programs'**
   String get exportPlan;
 
   /// No description provided for @importPlan.
   ///
   /// In en, this message translates to:
-  /// **'Import training plan'**
+  /// **'Import training programs'**
   String get importPlan;
 
   /// No description provided for @exportHistory.
@@ -2342,7 +2342,7 @@ abstract class AppLocalizations {
   /// No description provided for @importGuideBody.
   ///
   /// In en, this message translates to:
-  /// **'Choose a plan or history CSV with Gimy\'s Persian headers. UTF-8 is expected. Legacy JSON backup files are detected and remain supported.'**
+  /// **'Choose a programs or history CSV with Gimy\'s Persian headers. UTF-8 is expected. Legacy JSON and CSV backups are detected automatically.'**
   String get importGuideBody;
 
   /// No description provided for @importFieldsGuide.
@@ -2411,6 +2411,12 @@ abstract class AppLocalizations {
   /// **'Workouts'**
   String get backupWorkoutCountLabel;
 
+  /// No description provided for @backupProgramCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs'**
+  String get backupProgramCountLabel;
+
   /// No description provided for @backupExerciseCountLabel.
   ///
   /// In en, this message translates to:
@@ -2450,7 +2456,7 @@ abstract class AppLocalizations {
   /// No description provided for @replacePlanBody.
   ///
   /// In en, this message translates to:
-  /// **'Your current plan will be replaced. History and settings stay unchanged. Rotation is adjusted to the new plan.'**
+  /// **'All current training programs will be replaced. Device history and preferences stay unchanged, and the imported active program is selected.'**
   String get replacePlanBody;
 
   /// No description provided for @replaceHistoryBody.
